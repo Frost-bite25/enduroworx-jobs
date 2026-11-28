@@ -3,6 +3,8 @@
 //        body = the file. Returns {key, url}.
 //  POST /bin  {keys:[...]}  (staff only) moves files to bin/, where they're removed for good after 30 days
 //  GET  /m/<key>   serves the file to anyone with the link (keys are long and random). Supports Range for video.
+//  Cron (wrangler.toml [triggers]): 23:30 and 01:30 SA time, starts the nightly backup in the
+//        enduroworx-backups repo (needs the secret GH_BACKUP_TOKEN: fine-grained, that repo only, Actions read & write).
 // Clean-up is done by R2 lifecycle rules (worker/lifecycle.json): img/ 2 years, vid/ 3 months, bin/ 30 days.
 const JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const VIDEO = new Set(['mp4','mov','m4v','webm']);
@@ -12,6 +14,9 @@ const TYPES = {jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image
 let jwksCache = null;
 
 export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(startNightlyBackup(env));
+  },
   async fetch(req, env) {
     const url = new URL(req.url);
     const cors = corsHeaders(req, env);
@@ -135,3 +140,28 @@ async function publicKey(kid, env) {
 }
 function b64bytes(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); const b = atob(s + '='.repeat((4 - s.length % 4) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)); }
 function b64text(s) { return new TextDecoder().decode(b64bytes(s)); }
+
+// Starts the nightly backup workflow (GitHub's own schedule runs hours late; Cloudflare's is on time).
+// The workflow skips itself if the night's backup already ran, so the 01:30 call is just a retry.
+async function startNightlyBackup(env) {
+  if (!env.GH_BACKUP_TOKEN) throw new Error('Nightly backup not started: the GH_BACKUP_TOKEN secret is missing');
+  const url = `https://api.github.com/repos/${env.BACKUP_REPO}/actions/workflows/nightly-backup.yml/dispatches`;
+  let last = '';
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.GH_BACKUP_TOKEN}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'enduroworx-media-worker',
+      },
+      body: JSON.stringify({ref: 'main', inputs: {reason: 'night'}}),
+    });
+    if (r.status === 204) { console.log('Nightly backup started'); return; }
+    last = `${r.status} ${await r.text()}`;
+    if (r.status === 401 || r.status === 403 || r.status === 404) break;   // bad/expired token: retrying won't help
+    await new Promise(res => setTimeout(res, 20000));
+  }
+  throw new Error(`Nightly backup not started. GitHub said: ${last}`);
+}
