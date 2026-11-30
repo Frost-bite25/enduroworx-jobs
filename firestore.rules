@@ -29,7 +29,7 @@ service cloud.firestore {
     function bookingOk() {
       let d = request.resource.data;
       return d.status == 'booked'
-        && d.keys().hasOnly(['bike', 'make', 'model', 'year', 'due', 'notes', 'updatedAt', 'customer', 'email', 'cell',
+        && d.keys().hasOnly(['bike', 'make', 'model', 'year', 'checkIn', 'due', 'notes', 'updatedAt', 'customer', 'email', 'cell',
                              'contactKey', 'status', 'createdAt', 'createdBy', 'items', 'jobNo'])
         && d.get('createdBy', '') == request.auth.uid
         && d.get('items', {}) is map && d.get('items', {}).size() <= 30
@@ -38,12 +38,12 @@ service cloud.firestore {
         // a job number, if given, must be the one just taken from meta/counter in the same step
         && (!('jobNo' in d) || d.jobNo == getAfter(/databases/$(db)/documents/meta/counter).data.n);
     }
-    // A change by a customer holding the job's link: their bike details, the date wanted, their notes,
+    // A change by a customer holding the job's link: their bike details, the drop-off and wanted dates, their notes,
     // and their own requests. Never the status, contact details, parts, photos, staff notes,
     // accounts markers, or anyone else's work items.
     function custUpdateOk() {
       let changed = request.resource.data.diff(resource.data).affectedKeys();
-      return changed.hasOnly(['bike', 'make', 'model', 'year', 'due', 'notes', 'updatedAt', 'items', 'lastCustItem'])
+      return changed.hasOnly(['bike', 'make', 'model', 'year', 'checkIn', 'due', 'notes', 'updatedAt', 'items', 'lastCustItem'])
         && request.resource.data.get('notes', '') is string && request.resource.data.get('notes', '').size() <= 4000
         && (!changed.hasAny(['items']) || custItemOk());
     }

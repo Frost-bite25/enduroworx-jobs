@@ -245,7 +245,7 @@
   .duebox input[type=date]{color-scheme:dark;font-size:16px;cursor:pointer}
   .duebox input[type=date]::-webkit-calendar-picker-indicator{opacity:1;cursor:pointer;width:22px;height:22px}
   .duebox input[type=date]:focus{border-color:#0505f0;box-shadow:0 0 0 3px #0505f055}
-  .duetxt{display:block;font-size:13px;color:#9fc0ff;margin:5px 2px 0} .duetxt.empty{color:var(--muted)}
+  .duetxt{display:block;font-size:13px;color:#9fc0ff;margin:5px 2px 0} .duetxt.nodate, html.light .duetxt.nodate{color:var(--muted)}
   .duequick{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
   .duequick button{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:6px 11px;font-size:13px;cursor:pointer}
   .duequick button.on{background:#0505f0;border-color:#0505f0;color:#fff}
@@ -604,6 +604,9 @@ html.fullopen, html.fullopen body{overflow:hidden}
 .binst{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
 .binbtns{display:flex;gap:8px;flex-wrap:wrap}
 .btn.danger{color:#d33}
+
+.sub.checkin{font-weight:600} .checkin.soon{color:#0a8f3c;font-weight:700} html:not(.light) .checkin.soon{color:#4cd07d}
+.dpick + .dpick{margin-top:4px}
 </style>
 </head>
 <body>
@@ -621,7 +624,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.18.0";
+const APP_VERSION = "2.19.0";
 const APP_BUILD   = "2026-11-30";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -684,6 +687,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.19.0","30 Nov","Bike in on date: staff and customers can set when the bike will be dropped off"],
   ["2.18.0","30 Nov","Bin for deleted jobs: restore within 30 days, then erased automatically"],
   ["2.17.2","28 Nov","Latest changes list now shows for staff only"],
   ["2.17.1","28 Nov","\"Powered by Paddock\" moved to the header, under the logo"],
@@ -1298,6 +1302,7 @@ function jobCard(job){
         ${job.bike?`<div class="sub jbike">${esc(job.bike)}</div>`:''}
         ${contact?`<div class="sub">${contact}</div>`:''}
         ${job.createdAt?`<div class="sub">Booked in ${esc(fmtStamp(job.createdAt))} <span class="ago">(${esc(ago(job.createdAt))})</span></div>`:''}
+        ${job.checkIn && isOpen(job)?`<div class="sub checkin ${checkInSoon(job)?'soon':''}">📅 ${esc(checkInText(job.checkIn))}</div>`:''}
         ${job.due?`<div class="sub due ${isOpen(job)?dueClass(job.due):''}" style="color:var(--accent)">Wanted by ${esc(fmtDate(job.due))}${isOpen(job)?dueLabel(job.due):''}</div>`:''}
       </div>
     </div>
@@ -1614,12 +1619,12 @@ function exportJobs(){
   const jobs = Object.values(state.jobs).sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
   if(!jobs.length) return toast('No jobs to export yet');
   const day = ms => ms ? new Date(ms).toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'}) : '';
-  const cols = ['Job no','Customer','Email','Cell','Bike','Status','Booked in','Wanted by','Collected','Invoiced',
+  const cols = ['Job no','Customer','Email','Cell','Bike','Status','Booked in','Bike in on','Wanted by','Collected','Invoiced',
     'Tasks','Task estimates','Labour','Labour total','Parts used','Parts total','Invoice total','Notes','Job link'];
   const rows = jobs.map(j => {
     const s = stats(j);
     return [jobNoOf(j), j.customer, jobEmail(j), showContact(jobCell(j)), j.bike, STATUSES[j.status]?.label || j.status,
-      day(j.createdAt), j.due || '', day(j.collectedAt), day(j.invoicedAt),
+      day(j.createdAt), j.checkIn || '', j.due || '', day(j.collectedAt), day(j.invoicedAt),
       s.items.map(i => `${i.done ? '✓' : '○'} ${i.text}${i.cost ? ` (est. ${i.cost})` : ''}`).join('; '), s.work,
       s.labour.map(p => `${p.name} ${+p.qty||1}h @ ${p.price||0}`).join('; '), s.labourTotal,
       s.parts.map(p => `${+p.qty||1}× ${p.name}${p.partNo ? ` [${p.partNo}]` : ''} @ ${p.price||0}`).join('; '), s.partsTotal,
@@ -1689,7 +1694,7 @@ function makeBadge(bike, size){
 }
 
 /* ---------- Activity log: who changed what, when ---------- */
-const FIELD_NAMES = {bike:'Bike', due:'Wanted by', notes:'Notes', customer:'Name', email:'Email', cell:'Cell'};
+const FIELD_NAMES = {bike:'Bike', checkIn:'Bike in on', due:'Wanted by', notes:'Notes', customer:'Name', email:'Email', cell:'Cell'};
 function describeChange(job, patch){
   const out = [], q = t => `“${t || '?'}”`, lab = st => STATUSES[st]?.label || st || '—';
   const doneKeys = new Set(Object.keys(patch).filter(k => /^items\.[^.]+\.done$/.test(k)).map(k => k.split('.')[1]));
@@ -1881,7 +1886,7 @@ function jobList(jobs){
         `<option value="${k}" ${job.status===k?'selected':''}>${v.label}</option>`).join('')}</select></div>
       <div class="jl-prog"><div class="track"><i style="width:${s.pct}%"></i></div><span>${s.done}/${s.total}</span></div>
       <div class="jl-due due ${isOpen(job)?dueClass(job.due):''}">${job.due ? esc(fmtDate(job.due)) : '<span class="muted">—</span>'}</div>
-      <div class="jl-booked">${esc(ago(job.createdAt))}</div>
+      <div class="jl-booked">${job.checkIn && job.status === 'booked' ? `<span class="checkin ${checkInSoon(job)?'soon':''}">In ${esc(fmtDate(job.checkIn))}</span>` : esc(ago(job.createdAt))}</div>
       <div class="jl-est">${s.invoice ? money(s.invoice) : s.est ? `<span class="muted">est. ${money(s.est)}</span>` : '<span class="muted">TBC</span>'}</div>
       <div class="jl-flags">${nr?`<span class="fl-new" title="New customer requests">🔔 ${nr}</span>`:''}${s.parts.length?`<span class="fl-parts" title="Parts used">🔩 ${s.parts.length}</span>`:''}${jobNotes(job).length?`<span class="fl-parts" title="Notes">📝 ${jobNotes(job).length}</span>`:''}<span class="chev">${open?'▴':'▾'}</span></div>
     </div>${open ? `<div class="jl-card">${jobCard(job)}</div>` : ''}`;
@@ -2011,7 +2016,7 @@ function waMessageFor(job){
     case 'collected':
       return `${hi}, thanks for bringing ${bike} to Enduroworx. Enjoy the ride! 🏍️${sign}`;
     default:
-      return `${hi}, thanks for booking ${bike} in with us.${s.items.length ? ` Work requested: ${s.items.map(i => i.text).join(', ')}.` : ''}${track}${sign}`;
+      return `${hi}, thanks for booking ${bike} in with us.${job.checkIn ? ` We'll see you and the bike ${checkInWhen(job.checkIn)}.` : ''}${s.items.length ? ` Work requested: ${s.items.map(i => i.text).join(', ')}.` : ''}${track}${sign}`;
   }
 }
 /* ---------- Tell the customer (one tap: WhatsApp or email from Erik's own app) ---------- */
@@ -2178,6 +2183,27 @@ function dueQuick(){
   out.push(['In a week', isoDay(add(7))], ['2 weeks', isoDay(add(14))]);
   return out;
 }
+// Quick picks for "Bike in on": today, tomorrow and the next few working days
+function checkInQuick(){
+  const out = [], d = new Date(); d.setHours(12,0,0,0);
+  const add = n => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+  out.push(['Today', isoDay(add(0))], ['Tomorrow', isoDay(add(1))]);
+  for(let n = 2, c = 0; c < 4 && n < 10; n++){ const x = add(n); if(x.getDay() === 0) continue; out.push([x.toLocaleDateString('en-ZA',{weekday:'short', day:'numeric'}), isoDay(x)]); c++; }
+  return out;
+}
+// "Bike in" line for cards, lists and messages
+function checkInText(iso){
+  if(!iso) return '';
+  const d = new Date(iso + 'T12:00:00'), t = new Date(); t.setHours(12,0,0,0);
+  const n = Math.round((d - t) / 864e5);
+  return n === 0 ? 'Bike in today' : n === 1 ? 'Bike in tomorrow' : `Bike in ${fmtDate(iso)}${n > 1 && n < 14 ? ` (in ${n} days)` : ''}`;
+}
+function checkInWhen(iso){
+  const d = new Date(iso + 'T12:00:00'), t = new Date(); t.setHours(12,0,0,0);
+  const n = Math.round((d - t) / 864e5);
+  return n === 0 ? 'today' : n === 1 ? 'tomorrow' : `on ${d.toLocaleDateString('en-ZA',{weekday:'long', day:'numeric', month:'long'})}`;
+}
+const checkInSoon = j => { if(!j.checkIn || j.status !== 'booked') return false; const d = new Date(j.checkIn + 'T12:00:00'), t = new Date(); t.setHours(12,0,0,0); const n = Math.round((d - t)/864e5); return n >= 0 && n <= 1; };
 function dueLong(iso){
   if(!iso) return 'No date set';
   const d = new Date(iso + 'T12:00:00'), t = new Date(); t.setHours(12,0,0,0);
@@ -2186,15 +2212,16 @@ function dueLong(iso){
   return `${d.toLocaleDateString('en-ZA',{weekday:'long', day:'numeric', month:'long'})} · ${rel}`;
 }
 function wireDue(root){
-  const inp = root.querySelector('input[name=due]'); if(!inp) return;
-  const txt = root.querySelector('.duetxt'), quick = root.querySelector('.duequick');
-  const show = () => { txt.textContent = dueLong(inp.value); txt.classList.toggle('empty', !inp.value);
-    quick.querySelectorAll('button').forEach(b => b.classList.toggle('on', !!inp.value && b.dataset.due === inp.value)); };
-  inp.addEventListener('input', show); inp.addEventListener('change', show);
-  // Click anywhere on the box opens the calendar
-  root.querySelector('.duebox').addEventListener('click', e => { try{ inp.showPicker(); }catch{ inp.focus(); } });
-  quick.addEventListener('click', e => { const b = e.target.closest('[data-due]'); if(!b) return; inp.value = b.dataset.due; show(); });
-  show();
+  root.querySelectorAll('.dpick').forEach(w => {
+    const inp = w.querySelector('input[type=date]'), txt = w.querySelector('.duetxt'), quick = w.querySelector('.duequick');
+    const show = () => { txt.textContent = dueLong(inp.value); txt.classList.toggle('nodate', !inp.value);
+      quick.querySelectorAll('button').forEach(b => b.classList.toggle('on', !!inp.value && b.dataset.due === inp.value)); };
+    inp.addEventListener('input', show); inp.addEventListener('change', show);
+    // Click anywhere on the box opens the calendar
+    w.querySelector('.duebox').addEventListener('click', e => { try{ inp.showPicker(); }catch{ inp.focus(); } });
+    quick.addEventListener('click', e => { const b = e.target.closest('[data-due]'); if(!b) return; inp.value = b.dataset.due; show(); });
+    show();
+  });
 }
 function openJobDialog(job, preset){
   const isNew = !job, staff = state.staff;
@@ -2223,9 +2250,12 @@ function openJobDialog(job, preset){
       </div>
       <datalist id="modelList">${(MODELS[sp.make]||[]).map(m => `<option value="${esc(m)}">`).join('')}</datalist>`;
     })()}
-    <label class="f">Wanted by (optional)</label>
+    <div class="dpick"><label class="f">${staff ? 'Bike in on' : 'When will you drop the bike off?'} (optional)</label>
+    <div class="duebox"><input class="in" name="checkIn" type="date" value="${esc(job.checkIn||'')}"><span class="duetxt"></span></div>
+    <div class="duequick">${checkInQuick().map(([lab,iso]) => `<button type="button" data-due="${iso}">${lab}</button>`).join('')}<button type="button" data-due="">Clear</button></div></div>
+    <div class="dpick"><label class="f">Wanted by (optional)</label>
     <div class="duebox"><input class="in" name="due" type="date" value="${esc(job.due||'')}"><span class="duetxt"></span></div>
-    <div class="duequick">${dueQuick().map(([lab,iso]) => `<button type="button" data-due="${iso}">${lab}</button>`).join('')}<button type="button" data-due="">Clear</button></div>
+    <div class="duequick">${dueQuick().map(([lab,iso]) => `<button type="button" data-due="${iso}">${lab}</button>`).join('')}<button type="button" data-due="">Clear</button></div></div>
     <label class="f">Notes</label><textarea class="in" name="notes" placeholder="${staff?'Notes about the bike or job':'Anything Erik should know'}">${esc(job.notes||'')}</textarea>
     ${isNew?`<label class="f">Work to be done</label>
       <textarea class="in" name="items" placeholder="One item per line, e.g.&#10;Oil and filter change${staff?' - 850':''}&#10;Chain and sprockets${staff?' - 2400':''}&#10;Fork seals leaking"></textarea>
@@ -2258,7 +2288,7 @@ function openJobDialog(job, preset){
     const model = (f.model||'').trim(), year = (f.year||'').trim();
     if(year && !/^(19|20)\d\d$/.test(year)) return toast('Please check the year (e.g. 2024)');
     const bike = [make, model, year].filter(Boolean).join(' ');
-    const data = {bike, make, model, year, due:f.due||'', notes:f.notes.trim(), updatedAt:Date.now()};
+    const data = {bike, make, model, year, checkIn:f.checkIn||'', due:f.due||'', notes:f.notes.trim(), updatedAt:Date.now()};
     if(staff || isNew){
       const email = normContact(f.email), cell = normContact(f.cell);
       if(email && !isEmail(email)) return toast('Please check the email address');
@@ -2755,6 +2785,7 @@ function tvCard(job){
     <div class="thead"><div class="tname">${esc(job.customer)}${jobNoOf(job) ? ` <span class="tno">${jobNoOf(job)}</span>` : ''}</div><div class="pill">${esc(STATUSES[job.status]?.label||job.status)}</div></div>
     ${job.bike?`<div class="tbike">${makeBadge(job.bike,'tv')} ${esc(job.bike)}</div>`:''}
     ${job.createdAt?`<div class="tin">In since ${esc(fmtStamp(job.createdAt))} · ${esc(ago(job.createdAt))}</div>`:''}
+    ${job.checkIn && job.status === 'booked'?`<div class="tdue">📅 ${esc(checkInText(job.checkIn))}</div>`:''}
     ${job.due?`<div class="tdue due ${dueClass(job.due)}">Wanted by ${esc(fmtDate(job.due))}${dueLabel(job.due)}</div>`:''}
     <div class="track"><i style="width:${s.pct}%"></i></div>
     <div class="tmeta"><span>${s.total?`<b>${s.done}</b> of ${s.total} done`:'No items yet'}</span><span>${s.est?`Est <b>${money(s.est)}</b>`:''}</span></div>
