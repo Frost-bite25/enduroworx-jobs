@@ -624,7 +624,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.20.0";
+const APP_VERSION = "2.20.1";
 const APP_BUILD   = "2026-11-30";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -687,6 +687,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.20.1","30 Nov","Customer booking: cell number is now required; email is optional"],
   ["2.20.0","30 Nov","Photos work from any browser: iPhone (HEIC) photos are converted automatically in Chrome, Brave, Edge and on Windows"],
   ["2.19.1","30 Nov","Tap outside a pop-up box to close it (asks first if you\u2019ve typed something)"],
   ["2.19.0","30 Nov","Bike in on date: staff and customers can set when the bike will be dropped off"],
@@ -2273,9 +2274,13 @@ function openJobDialog(job, preset){
     <h2>${isNew?'Book a bike in':'Edit job'}</h2>
     ${staff || isNew ? `
       <label class="f">${staff?'Customer name':'Your name'} *</label><input class="in" name="customer" required autocomplete="name" value="${esc(job.customer||'')}">
-      <label class="f">${staff?'Customer email':'Your email'}${staff?'':' *'}</label><input class="in" name="email" type="email" autocomplete="email" ${staff?'':'required'} value="${esc(jobEmail(job)||job.email||'')}" placeholder="name@email.com">
-      <label class="f">${staff?'Customer cell':'Your cell number'}</label><input class="in" name="cell" type="tel" autocomplete="tel" value="${esc(showContact(jobCell(job)||normContact(job.cell||'')))}" placeholder="082 123 4567">
-      <div class="hint">${staff ? 'The email is the customer’s reference. Add a cell number to WhatsApp them.' : 'So Erik can WhatsApp you about your bike.'}</div>`
+      ${(() => {
+        const emailF = `<label class="f">${staff?'Customer email':'Your email (optional)'}</label><input class="in" name="email" type="email" autocomplete="email" value="${esc(jobEmail(job)||job.email||'')}" placeholder="name@email.com">`;
+        const cellF = `<label class="f">${staff?'Customer cell':'Your cell number *'}</label><input class="in" name="cell" type="tel" autocomplete="tel" ${staff?'':'required'} value="${esc(showContact(jobCell(job)||normContact(job.cell||'')))}" placeholder="082 123 4567">`;
+        // Customers: cell number first and required (Erik WhatsApps them); email is optional
+        return staff ? emailF + cellF : cellF + `<div class="hint" style="margin-top:4px">So Erik can WhatsApp you about your bike.</div>` + emailF;
+      })()}
+      ${staff ? `<div class="hint">The email is the customer’s reference. Add a cell number to WhatsApp them.</div>` : ''}`
     : ''}
     ${(() => {
       const sp = job.make !== undefined ? {make:job.make||'', model:job.model||'', year:job.year||''} : splitBike(job.bike);
@@ -2336,7 +2341,7 @@ function openJobDialog(job, preset){
       const email = normContact(f.email), cell = normContact(f.cell);
       if(email && !isEmail(email)) return toast('Please check the email address');
       if(cell && !isPhone(cell)) return toast('Please check the cell number');
-      if(!staff && !email) return toast('Please add your email address');
+      if(!staff && !cell) return toast('Please add your cell number');
       data.customer = f.customer.trim(); data.email = email; data.cell = cell;
       if(staff || isNew) data.contactKey = email || cell;
       if(!staff) saveMe({name:data.customer, email, cell});
