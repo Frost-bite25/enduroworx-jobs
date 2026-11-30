@@ -607,6 +607,26 @@ html.fullopen, html.fullopen body{overflow:hidden}
 
 .sub.checkin{font-weight:600} .checkin.soon{color:#0a8f3c;font-weight:700} html:not(.light) .checkin.soon{color:#4cd07d}
 .dpick + .dpick{margin-top:4px}
+
+/* ---- upload tray ---- */
+#uptray{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;width:min(440px,calc(100vw - 24px));max-height:46vh;display:flex;flex-direction:column;
+  background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.35);overflow:hidden}
+#uptray[hidden]{display:none}
+#uptray .uthead{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+#uptray .utttl{flex:1;font-weight:700;font-size:15px} #uptray .utttl span{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+#uptray.ok .utttl{color:#0a8f3c} html:not(.light) #uptray.ok .utttl{color:#4cd07d} #uptray .bad{color:#d33}
+#uptray .utx{background:none;border:0;color:var(--muted);font-size:22px;line-height:1;cursor:pointer;padding:0 4px}
+#uptray .utlist{overflow:auto;padding:6px 14px 10px}
+#uptray .utrow{display:grid;grid-template-columns:40px 1fr auto;gap:4px 10px;align-items:center;padding:6px 0}
+#uptray .utthumb{width:40px;height:40px;border-radius:8px;background:var(--panel2);display:grid;place-items:center;overflow:hidden;position:relative;font-size:18px}
+#uptray .utthumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#uptray .utname{font-size:13px;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#uptray .utbar{height:8px;border-radius:5px;background:var(--line);overflow:hidden}
+#uptray .utbar i{display:block;height:100%;background:var(--accent,#2f6fff);border-radius:5px;transition:width .25s}
+#uptray .done .utbar i{background:#1fa64b} #uptray .fail .utbar i{background:#d33}
+#uptray .utstate{font-size:13px;font-weight:700;min-width:58px;text-align:right}
+#uptray .done .utstate{color:#0a8f3c} html:not(.light) #uptray .done .utstate{color:#4cd07d} #uptray .fail .utstate{color:#d33}
+#uptray .uterr, #uptray .utmsg{grid-column:2 / -1;font-size:12px;color:var(--muted)} #uptray .uterr{color:#d33}
 </style>
 </head>
 <body>
@@ -624,7 +644,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.20.1";
+const APP_VERSION = "2.21.0";
 const APP_BUILD   = "2026-11-30";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -687,6 +707,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.21.0","30 Nov","Upload progress bar for photos and videos, with ✓ Done for each one"],
   ["2.20.1","30 Nov","Customer booking: cell number is now required; email is optional"],
   ["2.20.0","30 Nov","Photos work from any browser: iPhone (HEIC) photos are converted automatically in Chrome, Brave, Edge and on Windows"],
   ["2.19.1","30 Nov","Tap outside a pop-up box to close it (asks first if you\u2019ve typed something)"],
@@ -1501,40 +1522,79 @@ async function binMedia(keys){
   try{ await fetch(`${MEDIA_UPLOAD_URL}/bin`, {method:'POST', headers:{'Authorization':'Bearer ' + await B().idToken(), 'Content-Type':'application/json'}, body:JSON.stringify({keys})}); }catch(e){ console.warn('bin', e); }
 }
 const extOf = f => { const e = (f.name.split('.').pop() || '').toLowerCase(); return f.type === 'video/quicktime' ? 'mov' : f.type === 'video/mp4' ? 'mp4' : (['mp4','mov','m4v','webm'].includes(e) ? e : 'mp4'); };
+// ---- Upload tray: a panel at the bottom of the screen showing each photo/video with its own progress bar ----
+const tray = {el:null, items:[], hideT:null, seq:0};
+function trayAdd(f, jobId){
+  const job = state.jobs[jobId] || {}, isVid = isVideoFile(f);
+  const it = {id:++tray.seq, isVid, job:job.customer || 'Job', pct:0, state:'wait', msg:'Waiting…', thumb:''};
+  if(!isVid && /^image\/(jpe?g|png|webp|gif)$/i.test(f.type)) it.thumb = URL.createObjectURL(f);
+  tray.items.push(it); clearTimeout(tray.hideT); trayDraw(); return it;
+}
+function traySet(it, patch){ Object.assign(it, patch); trayDraw(); }
+function trayDraw(){
+  if(!tray.el){ tray.el = Object.assign(document.createElement('div'), {id:'uptray'}); document.body.appendChild(tray.el);
+    tray.el.addEventListener('click', e => { if(e.target.closest('[data-tray=close]')) trayClear(); }); }
+  const its = tray.items; if(!its.length){ tray.el.hidden = true; return; }
+  const done = its.filter(x => x.state === 'done').length, fail = its.filter(x => x.state === 'fail').length;
+  const busy = its.length - done - fail, kind = its.every(x => x.isVid) ? 'video' : its.some(x => x.isVid) ? 'file' : 'photo';
+  const pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const head = busy ? `Uploading ${done + fail + 1} of ${its.length}… <span>Keep this page open</span>`
+    : fail ? `${done ? `✓ ${pl(done, kind)} added · ` : ''}<b class="bad">${fail} failed</b>`
+    : `✓ ${its.length === 1 ? `${kind[0].toUpperCase() + kind.slice(1)} added` : `All ${pl(its.length, kind)} added`}`;
+  tray.el.hidden = false;
+  tray.el.className = busy ? 'busy' : fail ? 'fail' : 'ok';
+  tray.el.innerHTML = `<div class="uthead"><div class="utttl">${head}</div>${busy ? '' : `<button class="utx" data-tray="close" aria-label="Close">×</button>`}</div>
+    <div class="utlist">${its.map((x, i) => `<div class="utrow ${x.state}">
+      <div class="utthumb">${x.thumb ? `<img src="${x.thumb}" alt="" onerror="this.remove()">` : ''}<span>${x.isVid ? '🎬' : '📷'}</span></div>
+      <div class="utmid"><div class="utname">${esc(x.job)} · ${x.isVid ? 'video' : 'photo'} ${i + 1}</div>
+        <div class="utbar"><i style="width:${x.state === 'done' ? 100 : Math.round(x.pct)}%"></i></div></div>
+      <div class="utstate">${x.state === 'done' ? '✓ Done' : x.state === 'fail' ? '✕ Failed' : x.state === 'wait' ? 'Waiting' : `${Math.round(x.pct)}%`}</div>
+      ${x.state === 'fail' ? `<div class="uterr">${esc(x.msg)}</div>` : x.state === 'work' && x.msg ? `<div class="utmsg">${esc(x.msg)}</div>` : ''}
+    </div>`).join('')}</div>`;
+  if(!busy && !fail){ clearTimeout(tray.hideT); tray.hideT = setTimeout(trayClear, 4000); }
+}
+function trayClear(){ clearTimeout(tray.hideT); tray.items.forEach(x => x.thumb && URL.revokeObjectURL(x.thumb)); tray.items = []; trayDraw(); }
+
 async function uploadMedia(id, files){
   const all = [...files]; files = all.filter(f => isPhotoFile(f) || isVideoFile(f));
   if(files.length < all.length) toast(`${all.length - files.length} file${all.length - files.length === 1 ? ' isn’t a photo or video' : 's aren’t photos or videos'}, so ${all.length - files.length === 1 ? 'it was' : 'they were'} skipped`);
   if(!files.length) return;
   const live = B().mode === 'live';
-  let n = 0, i = 0;
-  for(const f of files){
-    i++; const tag = files.length > 1 ? ` ${i} of ${files.length}` : '';
-    const isVid = isVideoFile(f);
+  const rows = files.map(f => trayAdd(f, id));
+  for(let k = 0; k < files.length; k++){
+    const f = files[k], it = rows[k], isVid = it.isVid;
+    // progress: preparing 0-10%, main file 10-90%, preview picture 90-97%, saving to the job 97-100%
+    const main = p => traySet(it, {pct:10 + p * .8, msg:''});
     try{
-      if(isVid && !live){ toast('Videos only work on the live site'); continue; }
-      if(isVid && f.size > MEDIA_MAX_MB * 1048576){ toast(`That video is ${Math.round(f.size/1048576)} MB. Max is ${MEDIA_MAX_MB} MB, so trim it shorter first.`); continue; }
+      traySet(it, {state:'work', pct:2, msg:'Preparing…'});
+      if(isVid && !live) throw new Error('videos only work on the live site');
+      if(isVid && f.size > MEDIA_MAX_MB * 1048576) throw new Error(`it’s ${Math.round(f.size/1048576)} MB; the max is ${MEDIA_MAX_MB} MB, so trim it shorter first`);
       const entry = {by:myName(), byUid:state.user.uid, t:Date.now()};
       if(!live){
-        const img = await openPhoto(f, toast), big = photoAt(img, 1600), small = photoAt(img, 360);
+        const img = await openPhoto(f, m => traySet(it, {msg:m})), big = photoAt(img, 1600), small = photoAt(img, 360);
+        traySet(it, {pct:90, msg:''});
         Object.assign(entry, {type:'image', url:big.url, thumb:small.url, w:big.w, h:big.h});
       } else if(isVid){
-        toast(`Uploading video${tag}…`);
         const poster = await videoPoster(f);
-        const up = await putMedia(id, f, extOf(f), p => toast(`Uploading video${tag}… ${p}%`));
+        traySet(it, {pct:10, msg:''});
+        const up = await putMedia(id, f, extOf(f), main);
+        traySet(it, {pct:92});
         const th = poster?.blob ? await putMedia(id, poster.blob, 'jpg', null, 'vid') : null;
         Object.assign(entry, {type:'video', url:up.url, key:up.key, size:up.size, ...(th ? {thumb:th.url, thumbKey:th.key} : {}), ...(poster ? {w:poster.w, h:poster.h} : {})});
       } else {
-        const img = await openPhoto(f, s => toast(s.replace('…', `${tag}…`)));
-        toast(`Uploading photo${tag}…`);
+        const img = await openPhoto(f, m => traySet(it, {msg:m}));
         const big = await photoAt(img, 1600, true), small = await photoAt(img, 360, true);
-        const a = await putMedia(id, big.blob, 'jpg', p => toast(`Uploading photo${tag}… ${p}%`)), b = await putMedia(id, small.blob, 'jpg');
+        traySet(it, {pct:10, msg:''});
+        const a = await putMedia(id, big.blob, 'jpg', main);
+        traySet(it, {pct:92});
+        const b = await putMedia(id, small.blob, 'jpg');
         Object.assign(entry, {type:'image', url:a.url, key:a.key, thumb:b.url, thumbKey:b.key, w:big.w, h:big.h});
       }
+      traySet(it, {pct:97, msg:'Saving…'});
       await B().updateJob(id, {[`media.${uid()}`]:entry, ...touch()});
-      n++;
-    }catch(e){ toast(`Could not add ${isVid?'a video':'a photo'}: ${e.message}`); }
+      traySet(it, {state:'done', pct:100, msg:''});
+    }catch(e){ traySet(it, {state:'fail', msg:`Could not add this ${isVid ? 'video' : 'photo'}: ${e.message}`}); }
   }
-  if(n) toast(`${n} ${n===1?'file':'files'} added`);
 }
 let lb = null;
 function openLightbox(id, i){
