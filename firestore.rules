@@ -29,7 +29,7 @@ service cloud.firestore {
     function bookingOk() {
       let d = request.resource.data;
       return d.status == 'booked'
-        && d.keys().hasOnly(['bike', 'make', 'model', 'year', 'checkIn', 'due', 'notes', 'updatedAt', 'customer', 'email', 'cell',
+        && d.keys().hasOnly(['bike', 'make', 'model', 'year', 'checkIn', 'due', 'notes', 'updatedAt', 'customer', 'email', 'cell', 'cell2',
                              'contactKey', 'status', 'createdAt', 'createdBy', 'items', 'jobNo'])
         && d.get('createdBy', '') == request.auth.uid
         && d.get('items', {}) is map && d.get('items', {}).size() <= 30

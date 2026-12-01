@@ -653,7 +653,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.21.1";
+const APP_VERSION = "2.22.0";
 const APP_BUILD   = "2026-11-30";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -716,6 +716,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.22.0","1 Dec","Optional alternate cell number for customers (form, card, Customers page, WhatsApp, exports)"],
   ["2.21.1","1 Dec","Computer layout: cards no narrower than ~420px, columns balanced by real card height, tidier sections"],
   ["2.21.0","30 Nov","Upload progress bar for photos and videos, with ✓ Done for each one"],
   ["2.20.1","30 Nov","Customer booking: cell number is now required; email is optional"],
@@ -905,6 +906,7 @@ const saveMe = me => localStorage.setItem('jobboard.me', JSON.stringify(me));
 // Every way a job identifies its customer (email is the main reference; cell for walk-ins)
 const jobEmail = j => normContact(j.email || ((j.contactKey||'').includes('@') ? j.contactKey : ''));
 const jobCell  = j => normContact(j.cell || (isPhone(j.contactKey||'') ? j.contactKey : ''));
+const jobCell2 = j => normContact(j.cell2 || '');   // optional second cell number (not used to match customers)
 const jobKeys  = j => [...new Set([j.contactKey, jobEmail(j), jobCell(j)].filter(Boolean))];
 const screenUrl = token => `${baseUrl()}?view=tv&screen=${encodeURIComponent(token)}`;
 
@@ -1322,7 +1324,7 @@ function renderFull(){
 }
 function jobCard(job){
   const s = stats(job), id = job.id, staff = state.staff;
-  const contact = [staff && showContact(jobCell(job)), staff && jobEmail(job)].filter(Boolean).map(x => `<span class="nw">${esc(x)}</span>`).join(' · ');
+  const contact = [staff && showContact(jobCell(job)), staff && jobCell2(job) && showContact(jobCell2(job)), staff && jobEmail(job)].filter(Boolean).map(x => `<span class="nw">${esc(x)}</span>`).join(' · ');
   return `<div class="job s-${esc(job.status)}">
     <div class="jhead${state.full === id ? '' : ' jopen'}"${state.full === id ? '' : ` data-act="full" data-id="${id}" title="Open full size"`}>
       <div class="jtop"><div class="jtags">${makeBadge(job.bike)}${jobNoTag(job)}</div>
@@ -1733,11 +1735,11 @@ function exportJobs(){
   const jobs = Object.values(state.jobs).sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
   if(!jobs.length) return toast('No jobs to export yet');
   const day = ms => ms ? new Date(ms).toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'}) : '';
-  const cols = ['Job no','Customer','Email','Cell','Bike','Status','Booked in','Bike in on','Wanted by','Collected','Invoiced',
+  const cols = ['Job no','Customer','Email','Cell','Alternate cell','Bike','Status','Booked in','Bike in on','Wanted by','Collected','Invoiced',
     'Tasks','Task estimates','Labour','Labour total','Parts used','Parts total','Invoice total','Notes','Job link'];
   const rows = jobs.map(j => {
     const s = stats(j);
-    return [jobNoOf(j), j.customer, jobEmail(j), showContact(jobCell(j)), j.bike, STATUSES[j.status]?.label || j.status,
+    return [jobNoOf(j), j.customer, jobEmail(j), showContact(jobCell(j)), showContact(jobCell2(j)), j.bike, STATUSES[j.status]?.label || j.status,
       day(j.createdAt), j.checkIn || '', j.due || '', day(j.collectedAt), day(j.invoicedAt),
       s.items.map(i => `${i.done ? '✓' : '○'} ${i.text}${i.cost ? ` (est. ${i.cost})` : ''}`).join('; '), s.work,
       s.labour.map(p => `${p.name} ${+p.qty||1}h @ ${p.price||0}`).join('; '), s.labourTotal,
@@ -1808,7 +1810,7 @@ function makeBadge(bike, size){
 }
 
 /* ---------- Activity log: who changed what, when ---------- */
-const FIELD_NAMES = {bike:'Bike', checkIn:'Bike in on', due:'Wanted by', notes:'Notes', customer:'Name', email:'Email', cell:'Cell'};
+const FIELD_NAMES = {bike:'Bike', checkIn:'Bike in on', due:'Wanted by', notes:'Notes', customer:'Name', email:'Email', cell:'Cell', cell2:'Alternate cell'};
 function describeChange(job, patch){
   const out = [], q = t => `“${t || '?'}”`, lab = st => STATUSES[st]?.label || st || '—';
   const doneKeys = new Set(Object.keys(patch).filter(k => /^items\.[^.]+\.done$/.test(k)).map(k => k.split('.')[1]));
@@ -2021,7 +2023,7 @@ function customerList(){
     if(!c){ c = {name:'', email:'', contactPhone:'', keys:new Set(), since:j.createdAt||0, last:-1}; list.push(c); }
     attach(c, ks);
     if((j.createdAt||0) >= c.last){ c.last = j.createdAt||0; c.name = j.customer || c.name; }
-    c.email ||= jobEmail(j); c.contactPhone ||= jobCell(j);
+    c.email ||= jobEmail(j); c.contactPhone ||= jobCell(j); c.cell2 ||= jobCell2(j);
   }
   for(const u of Object.values(state.users||{})){
     const ks = [u.email, u.phone, u.cell].map(normContact).filter(Boolean); if(!ks.length) continue;
@@ -2038,7 +2040,7 @@ function renderCustomers(){
   const q = (state.drafts.csearch || '').trim().toLowerCase(), qd = digits(q);
   let list = customerList();
   if(q) list = list.filter(c => (c.name||'').toLowerCase().includes(q) || (c.email||'').includes(q)
-      || (qd.length >= 3 && [c.contactPhone].some(ph => digits(ph).includes(qd) || ('0' + digits(ph).slice(2)).includes(qd))));
+      || (qd.length >= 3 && [c.contactPhone, c.cell2].filter(Boolean).some(ph => digits(ph).includes(qd) || ('0' + digits(ph).slice(2)).includes(qd))));
   // Status filter chips: based on the customer's open jobs
   const statusOf = c => {
     const js = jobsFor(c.keys), open = js.filter(isOpen);
@@ -2067,24 +2069,24 @@ function renderCustomers(){
     if(asList) return `<div class="cl-row">
       <div class="cl-name"><b>${esc(c.name || 'No name yet')}</b>${pills}</div>
       <div class="cl-email">${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : '<span class="muted">—</span>'}</div>
-      <div class="cl-cell">${ph ? `<a href="tel:${esc(ph)}">${esc(cellShown)}</a>` : '<span class="muted">—</span>'}</div>
+      <div class="cl-cell">${ph ? `<a href="tel:${esc(ph)}">${esc(cellShown)}</a>${c.cell2 ? `<br><a href="tel:${esc(c.cell2)}" class="muted">${esc(showContact(c.cell2))}</a>` : ''}` : '<span class="muted">—</span>'}</div>
       <div class="cl-jobs">${js.length ? `<b>${open}</b> open · ${js.length} total` : '<span class="muted">No jobs</span>'}</div>
       <div class="cl-acts">
         ${ph?`<a class="btn small wa" href="${esc(waLink(ph, `Hi ${firstName(c.name)}, `))}" target="_blank" rel="noopener" title="WhatsApp">${WA_ICON}</a>`:''}
         ${js.length?`<button class="btn small" data-act="cust-jobs" data-keys="${filterKey}" data-name="${esc(c.name||'')}">Jobs</button>`:''}
-        <button class="btn small" data-act="cust-book" data-email="${esc(c.email||'')}" data-cell="${esc(c.contactPhone||'')}" data-name="${esc(c.name||'')}">+ Book</button>
+        <button class="btn small" data-act="cust-book" data-email="${esc(c.email||'')}" data-cell="${esc(c.contactPhone||'')}" data-cell2="${esc(c.cell2||'')}" data-name="${esc(c.name||'')}">+ Book</button>
       </div></div>`;
     return `<div class="cust">
       <div class="chead"><b>${esc(c.name || 'No name yet')}</b>
         ${isStaffRow?'<span class="tag">STAFF</span>':''}${pills}</div>
-      <div class="cmeta">${[c.email, ph && ('0' + digits(ph).slice(2)).replace(/^(\d{3})(\d{3})(\d+)$/,'$1 $2 $3')].filter(Boolean).map(esc).join(' · ')}</div>
+      <div class="cmeta">${[c.email, ph && ('0' + digits(ph).slice(2)).replace(/^(\d{3})(\d{3})(\d+)$/,'$1 $2 $3'), c.cell2 && showContact(c.cell2)].filter(Boolean).map(esc).join(' · ')}</div>
       <div class="cmeta">${c.since ? `Customer since ${esc(new Date(c.since).toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric'}))} · ` : ''}${
         js.length ? `<b style="color:var(--text)">${open}</b> open · ${js.length} job${js.length===1?'':'s'} in total` : 'No jobs yet'}</div>
       <div class="clinks">
         ${ph?`<a class="btn small" href="tel:${esc(ph)}">Call</a><a class="btn small wa" href="${esc(waLink(ph, `Hi ${firstName(c.name)}, `))}" target="_blank" rel="noopener">${WA_ICON} WhatsApp</a>`:''}
         ${c.email?`<a class="btn small" href="mailto:${esc(c.email)}">Email</a>`:''}
         ${js.length?`<button class="btn small" data-act="cust-jobs" data-keys="${filterKey}" data-name="${esc(c.name||'')}">View jobs</button>`:''}
-        <button class="btn small" data-act="cust-book" data-email="${esc(c.email||'')}" data-cell="${esc(c.contactPhone||'')}" data-name="${esc(c.name||'')}">+ Book in</button>
+        <button class="btn small" data-act="cust-book" data-email="${esc(c.email||'')}" data-cell="${esc(c.contactPhone||'')}" data-cell2="${esc(c.cell2||'')}" data-name="${esc(c.name||'')}">+ Book in</button>
       </div>
     </div>`;
   }).join('');
@@ -2144,7 +2146,8 @@ function openNotify(job){
     <p class="hint" style="margin-top:0">${esc(job.customer||'')}${jobNoOf(job) ? ` · ${jobNoOf(job)}` : ''} is now <b>${esc(label)}</b>. Check the message, then send it from your own WhatsApp.</p>
     <textarea class="in nmsg" rows="8">${esc(waMessageFor(job))}</textarea>
     <div class="accbtns">
-      ${cell ? `<button class="btn wa" data-a="wa">${WA_ICON} Send on WhatsApp</button>` : ''}
+      ${cell ? `<button class="btn wa" data-a="wa" data-to="${esc(cell)}">${WA_ICON} WhatsApp${jobCell2(job) ? ` ${esc(showContact(cell))}` : ''}</button>` : ''}
+      ${cell && jobCell2(job) ? `<button class="btn wa" data-a="wa" data-to="${esc(jobCell2(job))}">${WA_ICON} WhatsApp ${esc(showContact(jobCell2(job)))}</button>` : ''}
       ${email ? `<button class="btn" data-a="email">✉️ Email ${esc(email)}</button>` : ''}
     </div>
     ${!cell ? `<div class="hint">No cell number on this job, so WhatsApp isn't available. Add one with Edit.</div>` : ''}
@@ -2154,7 +2157,7 @@ function openNotify(job){
   dlg.querySelector('.dbody').onclick = ev => {
     const b = ev.target.closest('[data-a]'); if(!b) return;
     const text = dlg.querySelector('.nmsg').value.trim();
-    if(b.dataset.a === 'wa'){ window.open(waLink(cell, text), '_blank'); done('WhatsApp'); dlg.close(); }
+    if(b.dataset.a === 'wa'){ window.open(waLink(b.dataset.to || cell, text), '_blank'); done('WhatsApp'); dlg.close(); }
     else if(b.dataset.a === 'email'){
       location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(`Your ${job.bike || 'bike'}${jobNoOf(job) ? ` – job ${jobNoOf(job)}` : ''} – ${label}`)}&body=${encodeURIComponent(text)}`;
       done('email'); dlg.close();
@@ -2352,7 +2355,7 @@ function wireDue(root){
 }
 function openJobDialog(job, preset){
   const isNew = !job, staff = state.staff;
-  job = job || preset || (staff ? {} : {customer:loadMe().name||'', email:loadMe().email||'', cell:loadMe().cell||''});
+  job = job || preset || (staff ? {} : {customer:loadMe().name||'', email:loadMe().email||'', cell:loadMe().cell||'', cell2:loadMe().cell2||''});
   dlg.innerHTML = `<form method="dialog">
     <h2>${isNew?'Book a bike in':'Edit job'}</h2>
     ${staff || isNew ? `
@@ -2360,8 +2363,9 @@ function openJobDialog(job, preset){
       ${(() => {
         const emailF = `<label class="f">${staff?'Customer email':'Your email (optional)'}</label><input class="in" name="email" type="email" autocomplete="email" value="${esc(jobEmail(job)||job.email||'')}" placeholder="name@email.com">`;
         const cellF = `<label class="f">${staff?'Customer cell':'Your cell number *'}</label><input class="in" name="cell" type="tel" autocomplete="tel" ${staff?'':'required'} value="${esc(showContact(jobCell(job)||normContact(job.cell||'')))}" placeholder="082 123 4567">`;
+        const cell2F = `<label class="f">${staff?'Customer Cell Alternate':'Alternate cell number (optional)'}</label><input class="in" name="cell2" type="tel" autocomplete="off" value="${esc(showContact(jobCell2(job)))}" placeholder="e.g. a partner or work number">`;
         // Customers: cell number first and required (Erik WhatsApps them); email is optional
-        return staff ? emailF + cellF : cellF + `<div class="hint" style="margin-top:4px">So Erik can WhatsApp you about your bike.</div>` + emailF;
+        return staff ? emailF + cellF + cell2F : cellF + `<div class="hint" style="margin-top:4px">So Erik can WhatsApp you about your bike.</div>` + cell2F + emailF;
       })()}
       ${staff ? `<div class="hint">The email is the customer’s reference. Add a cell number to WhatsApp them.</div>` : ''}`
     : ''}
@@ -2421,13 +2425,14 @@ function openJobDialog(job, preset){
     const bike = [make, model, year].filter(Boolean).join(' ');
     const data = {bike, make, model, year, checkIn:f.checkIn||'', due:f.due||'', notes:f.notes.trim(), updatedAt:Date.now()};
     if(staff || isNew){
-      const email = normContact(f.email), cell = normContact(f.cell);
+      const email = normContact(f.email), cell = normContact(f.cell), cell2 = normContact(f.cell2 || '');
       if(email && !isEmail(email)) return toast('Please check the email address');
       if(cell && !isPhone(cell)) return toast('Please check the cell number');
+      if(cell2 && !isPhone(cell2)) return toast('Please check the alternate cell number');
       if(!staff && !cell) return toast('Please add your cell number');
-      data.customer = f.customer.trim(); data.email = email; data.cell = cell;
+      data.customer = f.customer.trim(); data.email = email; data.cell = cell; if(staff || cell2) data.cell2 = cell2 === cell ? '' : cell2;   // customers only send it when filled in
       if(staff || isNew) data.contactKey = email || cell;
-      if(!staff) saveMe({name:data.customer, email, cell});
+      if(!staff) saveMe({name:data.customer, email, cell, cell2:data.cell2});
     }
     try{
       if(isNew){
@@ -2562,7 +2567,7 @@ function accountsData(job){
   const s = stats(job), done = s.items.filter(i => i.done), notDone = s.items.filter(i => !i.done);
   const d = ms => ms ? new Date(ms).toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric',timeZone:'Africa/Johannesburg'}) : '';
   return {s, done, notDone, total: s.invoice, noLabour: !s.labour.length, no: jobNoOf(job) || '(no number yet)',
-    booked:d(job.createdAt), collected:d(job.collectedAt), email:jobEmail(job), cell:showContact(jobCell(job))};
+    booked:d(job.createdAt), collected:d(job.collectedAt), email:jobEmail(job), cell:showContact(jobCell(job)), cell2:jobCell2(job) ? showContact(jobCell2(job)) : ''};
 }
 function accountsText(job){
   const a = accountsData(job), L = [];
@@ -2570,6 +2575,7 @@ function accountsText(job){
   L.push(`Customer: ${job.customer || ''}`);
   if(a.email) L.push(`Email: ${a.email}`);
   if(a.cell) L.push(`Cell: ${a.cell}`);
+  if(a.cell2) L.push(`Alternate cell: ${a.cell2}`);
   if(job.bike) L.push(`Bike: ${job.bike}`);
   L.push(`Booked in: ${a.booked}${a.collected ? ` · Collected: ${a.collected}` : ''}`, '');
   L.push('WORK DONE');
@@ -2603,7 +2609,7 @@ function accountsSheetHtml(job){
   .tot td{border:0;font-weight:700}.grid{display:grid;grid-template-columns:120px 1fr;gap:4px 10px;margin-bottom:12px}
   @media print{body{margin:12mm}}</style></head><body>
   <div class="top"><div><h1>${e(SHOP_NAME)}</h1><div class="muted">Job sheet for invoicing</div></div><div class="r"><div class="muted">Job no</div><div class="no">${e(a.no)}</div></div></div>
-  <div class="grid"><b>Customer</b><span>${e(job.customer||'')}</span>${a.email?`<b>Email</b><span>${e(a.email)}</span>`:''}${a.cell?`<b>Cell</b><span>${e(a.cell)}</span>`:''}
+  <div class="grid"><b>Customer</b><span>${e(job.customer||'')}</span>${a.email?`<b>Email</b><span>${e(a.email)}</span>`:''}${a.cell?`<b>Cell</b><span>${e(a.cell)}</span>`:''}${a.cell2?`<b>Alternate cell</b><span>${e(a.cell2)}</span>`:''}
     ${job.bike?`<b>Bike</b><span>${e(job.bike)}</span>`:''}<b>Booked in</b><span>${e(a.booked)}</span>${a.collected?`<b>Collected</b><span>${e(a.collected)}</span>`:''}</div>
   <p><b>Work done:</b> ${a.done.length ? a.done.map(i => e(i.text)).join(', ') : '<span class="muted">none ticked</span>'}</p>
   <table><tr><th>Labour</th><th></th><th class="r">Hours × rate</th><th class="r">Amount</th></tr>
@@ -2836,7 +2842,7 @@ app.addEventListener('click', async e => {
     case 'cust-filter': state.custFilter = b.dataset.f; render(); break;
     case 'clear-filter': state.jobFilter = null; render(); break;
     case 'cust-jobs': state.jobFilter = {keys:b.dataset.keys.split('|'), name:b.dataset.name}; state.page = 'jobs'; state.tab = 'open'; render(); window.scrollTo(0,0); break;
-    case 'cust-book': openJobDialog(null, {customer:b.dataset.name, email:b.dataset.email, cell:b.dataset.cell}); break;
+    case 'cust-book': openJobDialog(null, {customer:b.dataset.name, email:b.dataset.email, cell:b.dataset.cell, cell2:b.dataset.cell2||''}); break;
     case 'copy-job-link': openLinkDialog(id); break;
     case 'forget': if(confirm('Remove this bike from this phone? The workshop keeps its record.')){ forgetJob(id); startBoard(); } break;
     case 'staff-login': state.phase = 'login'; render(); window.scrollTo(0,0); break;
