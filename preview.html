@@ -17,7 +17,7 @@
   :root{
     --bg:#0c0c0d; --panel:#242328; --panel2:#2f2e33; --line:#403e45;
     --text:#f2f2f4; --muted:#9a98a0; --accent:#6f86ff; --brand:#0505f0;
-    --booked:#6f86ff; --progress:#f5a524; --parts:#b07cf2; --ready:#3fcf7a; --collected:#6b7684; --invoiced:#2bb3a6;
+    --booked:#6f86ff; --progress:#f5a524; --parts:#b07cf2; --ready:#3fcf7a; --collected:#6b7684; --invoiced:#2bb3a6; --awaiting:#22b8cf;
     --danger:#ef5b5b;
   }
   *{box-sizing:border-box}
@@ -65,7 +65,7 @@
 
   .job{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--booked);border-radius:14px;padding:14px;margin-bottom:14px}
   .job.s-in_progress{border-left-color:var(--progress)} .job.s-waiting_parts{border-left-color:var(--parts)}
-  .job.s-ready{border-left-color:var(--ready)} .job.s-collected{border-left-color:var(--collected);opacity:.85} .job.s-invoiced{border-left-color:var(--invoiced);opacity:.75}
+  .job.s-ready{border-left-color:var(--ready)} .job.s-collected{border-left-color:var(--collected);opacity:.85} .job.s-invoiced{border-left-color:var(--invoiced);opacity:.75} .job.s-awaiting{border-left-color:var(--awaiting)}
   .jhead{display:flex;gap:10px;align-items:flex-start}
   .jhead h3{margin:0;font-size:18px}
   .sub{color:var(--muted);font-size:13px;margin-top:2px}
@@ -74,6 +74,7 @@
   .s-in_progress .spill{background:var(--progress);color:#1a1200} .s-waiting_parts .spill{background:var(--parts);color:#160926}
   .s-ready .spill{background:var(--ready);color:#04160b} .s-collected .spill{background:var(--collected);color:#0b0d10}
   .s-invoiced .spill{background:var(--invoiced);color:#04201d}
+  .s-awaiting .spill{background:var(--awaiting);color:#041c22}
   .due.soon{color:#f5c45a!important} .due.overdue{color:#ff7b7b!important;font-weight:600}
   .tabs button.toinv .n{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:10px;background:#c0392b;color:#fff;font-weight:700;font-size:12px;line-height:20px}
   .tabs button.toinv.on{background:#3a1515;color:#ffb3b3}
@@ -119,7 +120,7 @@
   .jl-row{border-top:1px solid var(--line);cursor:pointer;border-left:4px solid var(--booked)}
   .jl-row:hover{background:#202024}
   .jl-row.s-in_progress{border-left-color:var(--progress)} .jl-row.s-waiting_parts{border-left-color:var(--parts)}
-  .jl-row.s-ready{border-left-color:var(--ready)} .jl-row.s-collected{border-left-color:var(--collected)} .jl-row.s-invoiced{border-left-color:var(--invoiced)}
+  .jl-row.s-ready{border-left-color:var(--ready)} .jl-row.s-collected{border-left-color:var(--collected)} .jl-row.s-invoiced{border-left-color:var(--invoiced)} .jl-row.s-awaiting{border-left-color:var(--awaiting)}
   .jl-row.exp{background:#1f2230}
   .jl-name b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .jl-name > span{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -150,6 +151,8 @@
     .cl-name{grid-area:name} .cl-acts{grid-area:acts} .cl-email{grid-area:email;font-size:13px} .cl-cell{grid-area:cell;font-size:13px} .cl-jobs{grid-area:jobs;font-size:13px;text-align:right}
   }
   .hist summary{color:var(--muted)}
+  .donemore{text-align:center;margin:6px 0 18px}
+  .jfoot + .hist{margin-top:12px}
   .lg{padding:4px 12px 10px}
   .lg-day{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 6px}
   .lg-row{display:flex;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
@@ -314,6 +317,7 @@
   .spill.mini.s-in_progress{background:var(--progress);color:#1a1200} .spill.mini.s-waiting_parts{background:var(--parts);color:#160926}
   .spill.mini.s-ready{background:var(--ready);color:#04160b} .spill.mini.s-collected{background:var(--collected);color:#0b0d10}
   .spill.mini.s-invoiced{background:var(--invoiced);color:#04201d}
+  .spill.mini.s-awaiting{background:var(--awaiting);color:#041c22}
   .filterbar{display:flex;align-items:center;gap:8px;background:#11183a;border:1px solid #2a3a8a;border-radius:10px;padding:8px 12px;font-size:14px;margin-bottom:12px}
   .welcome{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px;text-align:center}
   .welcome h2{margin:0 0 6px;font-size:20px} .welcome p{color:var(--muted);margin:0 0 14px;font-size:14px;line-height:1.5}
@@ -511,6 +515,7 @@
   select.stsel.st-ready{background-color:color-mix(in srgb,var(--ready) 18%,var(--panel2));border-color:color-mix(in srgb,var(--ready) 55%,transparent);color:color-mix(in srgb,var(--ready) 70%,#fff)}
   select.stsel.st-collected{background-color:color-mix(in srgb,var(--collected) 18%,var(--panel2));border-color:color-mix(in srgb,var(--collected) 55%,transparent);color:color-mix(in srgb,var(--collected) 70%,#fff)}
   select.stsel.st-invoiced{background-color:color-mix(in srgb,var(--invoiced) 18%,var(--panel2));border-color:color-mix(in srgb,var(--invoiced) 55%,transparent);color:color-mix(in srgb,var(--invoiced) 70%,#fff)}
+  select.stsel.st-awaiting{background-color:color-mix(in srgb,var(--awaiting) 18%,var(--panel2));border-color:color-mix(in srgb,var(--awaiting) 55%,transparent);color:color-mix(in srgb,var(--awaiting) 70%,#fff)}
   select.stsel option{background:var(--panel2);color:var(--text)}
 
   /* ---------- Theme button ---------- */
@@ -521,7 +526,7 @@
 
   /* ---------- Light theme (TV board and photo viewer stay dark) ---------- */
   html.light{--bg:#f1f1f4; --panel:#ffffff; --panel2:#f3f3f6; --line:#dcdce3; --text:#17171b; --muted:#6a6973; --accent:#3d55e0;
-    --booked:#4a63e8; --progress:#d8890b; --parts:#8b55d6; --ready:#1f9d55; --collected:#6b7684; --invoiced:#16897f; --danger:#d93636}
+    --booked:#4a63e8; --progress:#d8890b; --parts:#8b55d6; --ready:#1f9d55; --collected:#6b7684; --invoiced:#16897f; --awaiting:#0e8aa0; --danger:#d93636}
   html.light .job, html.light .jlist, html.light .wday, html.light details.parts{box-shadow:0 1px 2px #0000000d}
   html.light .due.soon{color:#b7791f!important} html.light .due.overdue{color:#d93636!important}
   html.light .btn.inv{background:#fdecec;border-color:#f1b5b5;color:#a12a2a}
@@ -547,6 +552,7 @@
   html.light select.stsel.st-ready{color:color-mix(in srgb,var(--ready) 80%,#000)}
   html.light select.stsel.st-collected{color:color-mix(in srgb,var(--collected) 80%,#000)}
   html.light select.stsel.st-invoiced{color:color-mix(in srgb,var(--invoiced) 80%,#000)}
+  html.light select.stsel.st-awaiting{color:color-mix(in srgb,var(--awaiting) 80%,#000)}
   html.light select.stsel{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23555' stroke-width='1.6'/%3E%3C/svg%3E")}
   html.light .duebox input[type=date]{color-scheme:light}
   html.light dialog::backdrop{background:rgba(20,20,30,.35)}
@@ -564,6 +570,7 @@
   .job.s-ready .jhead{background:color-mix(in srgb,var(--ready) 12%,transparent)}
   .job.s-collected .jhead{background:color-mix(in srgb,var(--collected) 14%,transparent)}
   .job.s-invoiced .jhead{background:color-mix(in srgb,var(--invoiced) 12%,transparent)}
+  .job.s-awaiting .jhead{background:color-mix(in srgb,var(--awaiting) 12%,transparent)}
   .job .jhead h3{font-size:21px}
   .job .prog{border-top:0!important}
   .job ul.items .by{display:none}
@@ -589,7 +596,7 @@ html.fullopen, html.fullopen body{overflow:hidden}
 .fullbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:12px 18px;background:var(--bg);border-bottom:1px solid var(--line)}
 .fullttl{font-weight:700;font-size:16px}
 .job.full{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:28px;margin:18px;padding-bottom:18px}
-.job.full > .jhead, .job.full > .jfoot{grid-column:1 / -1}
+.job.full > .jhead, .job.full > .jfoot, .job.full > .hist{grid-column:1 / -1}
 .job.full .fcol{min-width:0} .job.full .fright > details{margin-top:12px}
 .job.full .fleft > :first-child{margin-top:14px}
 .job.full h3{font-size:28px}
@@ -701,7 +708,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.23.1";
+const APP_VERSION = "2.23.2";
 const APP_BUILD   = "2026-12-01";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -768,6 +775,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.23.2","1 Dec","New status “Invoiced, awaiting collection”: Mark invoiced on a bike that’s still here; Mark collected then closes it. Invoiced and collected jobs move to a new Completed tab. History moved to the bottom of each card"],
   ["2.23.1","1 Dec","Export menu on a job no longer gets cut off at the edge of the card"],
   ["2.23.0","1 Dec","Storage page next to Jobs: stored bikes with reg no, photos, monthly fee, invoice-due reminders and a private customer link"],
   ["2.23.0","1 Dec","QuickBooks Online link: Send to QuickBooks on finished jobs, connect under Export → QuickBooks Online, parts list from QuickBooks"],
@@ -832,11 +840,14 @@ const STATUSES = {
   waiting_parts: {label:"Waiting for parts"},
   ready:         {label:"Ready for collection"},
   collected:     {label:"Collected"},
+  awaiting:      {label:"Invoiced, awaiting collection"},   // invoiced while the bike is still at the workshop
   invoiced:      {label:"Invoiced"},
 };
-const OPEN_STATUSES = ['booked','in_progress','waiting_parts','ready'];
+const OPEN_STATUSES = ['booked','in_progress','waiting_parts','ready','awaiting'];   // the bike is (or will be) at the workshop
 // Work is finished but Erik hasn't invoiced it yet
 const TO_INVOICE = ['ready','collected'];
+const DONE_PAGE = 30;   // Completed tab shows the newest 30, then "Show older"
+
 const isOpen = j => OPEN_STATUSES.includes(j.status);
 // Staff "Open" tab: bikes still being worked on (Ready for collection moves to "To invoice")
 const WORK_STATUSES = ['booked','in_progress','waiting_parts'];
@@ -852,7 +863,7 @@ function dueLabel(d){
   const c = dueClass(d);
   return c === 'overdue' ? ' · overdue' : '';
 }
-const TV_ORDER = {in_progress:0, waiting_parts:1, booked:2, ready:3};
+const TV_ORDER = {in_progress:0, waiting_parts:1, booked:2, ready:3, awaiting:4};
 const TV_MAX_ITEMS = 10;
 
 /* ---------- helpers ---------- */
@@ -1388,9 +1399,9 @@ function fullJob(job){
   const card = t.content.firstElementChild; card.classList.add('full');
   const left = document.createElement('div'), right = document.createElement('div');
   left.className = 'fcol fleft'; right.className = 'fcol fright';
-  const foot = card.querySelector(':scope > .jfoot');
+  const foot = card.querySelector(':scope > .jfoot'), hist = card.querySelector(':scope > .hist');
   [...card.children].forEach(el => {
-    if(el === foot) return;
+    if(el === foot || el === hist) return;
     (el.matches('details.parts') && !el.matches('.notesp') ? right : left).appendChild(el);
   });
   card.querySelectorAll('details.parts').forEach(d => d.setAttribute('open', ''));
@@ -1461,7 +1472,6 @@ function jobCard(job){
     ${notesPanel(job)}
     ${mediaPanel(job)}
     ${partsPanel(job, s)}
-    ${historyPanel(job)}
     <div class="jfoot">
       ${staff
         ? (phoneForJob(job) ? `<button class="btn small wa" data-act="notify" data-id="${id}">${WA_ICON} WhatsApp ${esc(firstName(job.customer))}</button>` : '')
@@ -1487,6 +1497,7 @@ function jobCard(job){
            ${job.status==='invoiced'?`<button class="btn small ghost danger" data-act="del-job" data-id="${id}">Delete</button>`:''}`
         : `<button class="btn small ghost" data-act="collected" data-id="${id}">Mark collected</button>`) : ''}
     </div>
+    ${historyPanel(job)}
   </div>`;
 }
 
@@ -2167,7 +2178,7 @@ function renderCustomers(){
     const js = jobsFor(c.keys), open = js.filter(isOpen), st = stoFor(c.keys).some(isStored);
     return new Set([...open.map(j => j.status), open.length ? 'in_shop' : st ? '' : 'no_bike', ...(st ? ['storage'] : []), ...(js.some(j => TO_INVOICE.includes(j.status)) ? ['to_invoice'] : [])]);
   };
-  const FILTERS = [['all','All'],['to_invoice','To invoice'],['in_shop','Bike in workshop'],['storage','Bike in storage'],['ready','Ready for collection'],['waiting_parts','Waiting for parts'],
+  const FILTERS = [['all','All'],['to_invoice','To invoice'],['in_shop','Bike in workshop'],['storage','Bike in storage'],['ready','Ready for collection'],['awaiting','Invoiced, awaiting collection'],['waiting_parts','Waiting for parts'],
     ['in_progress','In progress'],['booked','Booked in'],['no_bike','No bike in']];
   const tagged = list.filter(c => !c.keys.some(k => STAFF_KEYS.includes(k))).map(c => ({c, st:statusOf(c)}));
   const count = f => f === 'all' ? tagged.length : tagged.filter(x => x.st.has(f)).length;
@@ -2254,6 +2265,8 @@ function waMessageFor(job){
       return `${hi}, quick update on ${bike}: we're waiting for parts${todo.length ? ` for ${todo.join(', ')}` : ''}. We'll let you know as soon as they arrive.${track}${sign}`;
     case 'in_progress':
       return `${hi}, we've started on ${bike}. ${s.done} of ${s.total} jobs done so far.${total}${track}${sign}`;
+    case 'awaiting':
+      return `${hi}, your invoice for ${bike} is on its way, and the bike is ready to collect.${total}${track}${sign}`;
     case 'invoiced':
       return `${hi}, your invoice for ${bike} is on its way.${total} Thanks for riding with us! 🏍️${sign}`;
     case 'collected':
@@ -2263,7 +2276,7 @@ function waMessageFor(job){
   }
 }
 /* ---------- Tell the customer (one tap: WhatsApp or email from Erik's own app) ---------- */
-const NOTIFY_ON = ['booked', 'waiting_parts', 'ready'];
+const NOTIFY_ON = ['booked', 'waiting_parts', 'ready', 'awaiting'];
 const notifiedNow = j => j.lastNotified && j.lastNotified.status === j.status;
 function openNotify(job){
   const cell = jobCell(job) || phoneForJob(job), email = jobEmail(job), label = STATUSES[job.status]?.label || job.status;
@@ -2354,14 +2367,17 @@ function renderBoard(){
   const open = all.filter(j => state.staff ? WORK_STATUSES.includes(j.status) : isOpen(j)).sort(byDue);
   // Staff: "To invoice" = finished (ready or collected) but not yet invoiced, oldest first
   const toInvoice = all.filter(j => TO_INVOICE.includes(j.status)).sort((a,b) => (a.collectedAt||a.updatedAt||0) - (b.collectedAt||b.updatedAt||0));
-  const closed = all.filter(j => !isOpen(j) && (!state.staff || j.status === 'invoiced')).sort((a,b) => (b.updatedAt||0)-(a.updatedAt||0));
+  const closed = all.filter(j => !isOpen(j) && (!state.staff || j.status === 'invoiced'))
+    .sort((a,b) => (Math.max(b.invoicedAt||0, b.collectedAt||0) || b.updatedAt || 0) - (Math.max(a.invoicedAt||0, a.collectedAt||0) || a.updatedAt || 0));
   if((state.tab === 'toinvoice' || state.tab === 'bin') && !state.staff) state.tab = 'open';
   const binned = Object.values(state.bin || {}).sort((a,b) => (b.deletedAt||0) - (a.deletedAt||0));
-  if(state.tab === 'closed' && state.staff) state.tab = 'toinvoice';
   // Staff "To invoice" page: not yet invoiced first (oldest first), then invoiced (newest first)
-  const finished = state.staff ? [...toInvoice, ...closed] : [];
+  const awaiting = all.filter(j => j.status === 'awaiting').sort((a,b) => (a.invoicedAt||0) - (b.invoicedAt||0));
+  // Invoiced AND collected jobs are done: they live on the "Completed" tab, not here
+  const finished = state.staff ? [...toInvoice, ...awaiting] : [];
+  if(state.invStatus === 'invoiced') state.invStatus = 'all';
   const is = state.invStatus || 'all';
-  const INV_FILTERS = [['all','All'],['ready','Ready for collection'],['collected','Collected'],['invoiced','Invoiced']];
+  const INV_FILTERS = [['all','All'],['ready','Ready for collection'],['collected','Collected'],['awaiting','Invoiced, awaiting collection']];
   const invChips = state.staff && state.tab === 'toinvoice' && finished.length ? `<div class="chips">${INV_FILTERS.map(([k,l]) => {
       const n = k === 'all' ? finished.length : finished.filter(j => j.status === k).length;
       if(!n && k !== 'all' && k !== is) return '';
@@ -2373,7 +2389,10 @@ function renderBoard(){
       if(!n && k !== 'all' && k !== js) return '';
       return `<button class="chip ${js===k?'on':''}" data-act="job-status" data-f="${k}">${l} <span>${n}</span></button>`; }).join('')}</div>` : '';
   const list = state.tab === 'open' ? (js === 'all' ? open : js === 'newreq' ? open.filter(j => newReqs(j).length) : open.filter(j => j.status === js))
-    : state.tab === 'toinvoice' ? (is === 'all' ? finished : finished.filter(j => j.status === is)) : closed;
+    : state.tab === 'toinvoice' ? (is === 'all' ? finished : finished.filter(j => j.status === is))
+    : state.staff ? closed.slice(0, state.doneShow || DONE_PAGE) : closed;
+  const doneMore = state.staff && state.tab === 'closed' && closed.length > list.length
+    ? `<div class="donemore"><button class="btn" data-act="done-more">Show older (${closed.length - list.length} more)</button></div>` : '';
   const demo = B().mode === 'demo';
   const conn = demo ? `<span class="conn"><span class="dot demo"></span>Demo</span>`
     : `<span class="conn"><span class="dot ${state.online?'':'off'}"></span>${IS_PREVIEW ? 'Sample data' : state.online?'Live':'Offline'}</span>`;
@@ -2414,7 +2433,7 @@ function renderBoard(){
       <div class="tabs">
         <button data-act="tab" data-tab="open" class="${state.tab==='open'?'on':''}">Open (${open.length})</button>
         ${state.staff ? `<button data-act="tab" data-tab="toinvoice" class="toinv ${state.tab==='toinvoice'?'on':''}">To invoice${toInvoice.length?`<span class="n">${toInvoice.length}</span>`:' (0)'}</button>` : ''}
-        ${state.staff ? '' : `<button data-act="tab" data-tab="closed" class="${state.tab==='closed'?'on':''}">Done (${closed.length})</button>`}
+        <button data-act="tab" data-tab="closed" class="${state.tab==='closed'?'on':''}">${state.staff ? 'Completed' : 'Done'} (${closed.length})</button>
       </div>
       ${state.staff ? `<button data-act="tab" data-tab="bin" class="bintab ${state.tab==='bin'?'on':''}" title="Deleted jobs">🗑 Bin${binned.length ? ` <span>${binned.length}</span>` : ''}</button>` : ''}
       ${jobChips}${invChips}
@@ -2426,8 +2445,8 @@ function renderBoard(){
       <button class="btn small qbbtn" data-act="qbo">📗 QuickBooks</button> <button class="btn small qbbtn" data-act="qb-csv">⬇ QuickBooks CSV</button></div>` : ''}
     ${!state.loaded ? `<div class="empty">Loading…</div>`
       : state.tab === 'bin' ? binView(binned)
-      : list.length ? (state.staff && state.view.jobs === 'list' ? jobList(list) : masonry(list))
-      : `<div class="empty">${state.tab==='toinvoice' ? (is !== 'all' ? 'No jobs with that status.' : 'No finished jobs yet.') : state.tab!=='open' ? (state.staff ? 'No invoiced jobs yet.' : 'No finished jobs yet.') : js !== 'all' ? 'No jobs with that status.'
+      : list.length ? (state.staff && state.view.jobs === 'list' ? jobList(list) : masonry(list)) + doneMore
+      : `<div class="empty">${state.tab==='toinvoice' ? (is !== 'all' ? 'No jobs with that status.' : 'No finished jobs yet.') : state.tab!=='open' ? (state.staff ? 'No completed jobs yet. Jobs land here once they’re invoiced and collected.' : 'No finished jobs yet.') : js !== 'all' ? 'No jobs with that status.'
           : state.staff ? 'No open jobs. Tap “+ New job” to book a bike in.'
           : 'Your bikes will show here once booked in.'}</div>`}`}
     ${versionTag()}
@@ -2523,7 +2542,6 @@ function stoCard(s){
     ${s.notes ? `<p class="notes">${esc(s.notes)}</p>` : ''}
     ${mediaPanel(s, 'sto')}
     ${invoicePanel(s)}
-    ${historyPanel(s)}
     <div class="jfoot">
       ${ph ? `<a class="btn small wa" href="${esc(waLink(ph, `Hi ${firstName(s.customer)}, `))}" target="_blank" rel="noopener">${WA_ICON} WhatsApp ${esc(firstName(s.customer))}</a>` : ''}
       <button class="btn small ghost" data-act="sto-edit" data-id="${id}">Edit</button>
@@ -2532,6 +2550,7 @@ function stoCard(s){
         : `<button class="btn small ghost" data-act="sto-back" data-id="${id}">Back in storage</button>
            <button class="btn small ghost danger" data-act="sto-del" data-id="${id}">Delete</button>`}
     </div>
+    ${historyPanel(s)}
   </div>`;
 }
 // Month-by-month invoices (staff and customer)
@@ -3244,6 +3263,9 @@ function previewSample(){
     s6: job('Annelie du Toit', 'annelie@example.com', '+27820000106', 'Sherco', '300 SEF Factory', 2023, 'invoiced', 12, {
       collectedAt: at(8), invoicedAt: at(7), items: items([['Suspension service', 1]]),
       parts: parts([['L', 'Suspension service', 3, 450], ['P', 'Fork oil 1L', 2, 210]])}),
+    s8: job('Kobus Pretorius', 'kobus.p@example.com', '+27820000111', 'KTM', '250 SX-F', 2024, 'awaiting', 4, {
+      invoicedAt: at(1), items: items([['Valve clearance check', 1]]),
+      parts: parts([['L', 'Valve check', 1, 450], ['P', 'Spark plug', 1, 185]])}),
     s7: job('Ruan Venter', 'ruan.v@example.com', '+27820000107', 'GasGas', 'EC 300', 2022, 'booked', 1, {
       checkIn: ymd(0), notes: 'Coolant leak after the weekend ride.',
       items: {c1: {text: 'Look at coolant leak', done: false, cost: 0, by: 'Ruan Venter', fromCustomer: true, seen: false, t: 1}}}),
@@ -3590,7 +3612,8 @@ app.addEventListener('click', async e => {
     case 'screens': openScreensDialog(); break;
     case 'export': openExportDialog(); break;
     case 'qr': openQrDialog(); break;
-    case 'tab': state.tab = b.dataset.tab; render(); break;
+    case 'tab': state.tab = b.dataset.tab; state.doneShow = 0; render(); break;
+    case 'done-more': state.doneShow = (state.doneShow || DONE_PAGE) + DONE_PAGE; render(); break;
     case 'inv-status': state.invStatus = b.dataset.f; render(); break;
     case 'page': if(b.dataset.page === 'customers') showCustomers(); else if(b.dataset.page === 'activity') showActivity(); else { state.page = b.dataset.page === 'storage' ? 'storage' : 'jobs'; render(); } break;
     case 'log-kind': state.logKind = b.dataset.f; render(); break;
@@ -3614,7 +3637,7 @@ app.addEventListener('click', async e => {
       act(() => B().updateJob(id, {[`items.${item}.cost`]:parseCost(v), ...touch()})); break; }
     case 'del-item':
       if(confirm(`Remove "${it.text}"?`)) act(() => B().updateJob(id, {[`items.${item}`]:B().del(), ...custMark(item), ...touch()})); break;
-    case 'collected': act(() => B().updateJob(id, {status:'collected', collectedAt:Date.now(), ...touch()})); break;
+    case 'collected': act(() => B().updateJob(id, {status: job?.status === 'awaiting' ? 'invoiced' : 'collected', collectedAt:Date.now(), ...touch()})); break;
     case 'add-part': addPart(id); break;
     case 'add-labour': addLabour(id); break;
     case 'view': state.view[b.dataset.page] = b.dataset.v; localStorage.setItem('jobboard.view', JSON.stringify(state.view)); render(); break;
@@ -3658,7 +3681,12 @@ app.addEventListener('click', async e => {
       const patch = {}; newReqs(job).forEach(it => patch[`items.${it.id}.seen`] = true);
       if(!Object.keys(patch).length) break;
       act(() => B().updateJob(id, patch)); break; }
-    case 'invoiced': act(() => B().updateJob(id, {status:'invoiced', invoicedAt:Date.now(), ...touch()})); break;
+    case 'invoiced': {
+      // Still at the workshop -> "Invoiced, awaiting collection"; already collected -> Invoiced (done)
+      const st = job?.status === 'ready' ? 'awaiting' : 'invoiced';
+      act(() => B().updateJob(id, {status:st, invoicedAt:Date.now(), ...touch()}));
+      if(st === 'awaiting' && (jobCell(job) || jobEmail(job))) setTimeout(() => openNotify({...job, status:st}), 150);
+      break; }
     case 'accounts': b.closest('details')?.removeAttribute('open'); openAccountsDialog(job); break;
     case 'xport': b.closest('details')?.removeAttribute('open'); accountsAction(job, b.dataset.k); break;
     case 'qb-csv': openQbDialog(); break;
@@ -3682,7 +3710,7 @@ app.addEventListener('change', e => {
     [`items.${item}.seen`]:true, ...touch()}));
   if(a === 'status'){
     const st = el.value;
-    act(() => B().updateJob(id, {status:st, ...(st==='invoiced'?{invoicedAt:Date.now()}:{}), ...(st==='collected'?{collectedAt:Date.now()}:{}), ...touch()}));
+    act(() => B().updateJob(id, {status:st, ...((st==='invoiced'||st==='awaiting') && !state.jobs[id]?.invoicedAt ?{invoicedAt:Date.now()}:{}), ...(st==='collected'?{collectedAt:Date.now()}:{}), ...touch()}));
     const j = state.jobs[id];
     if(state.staff && j && NOTIFY_ON.includes(st) && (jobCell(j) || jobEmail(j))) setTimeout(() => openNotify({...j, status:st}), 150);
   }
