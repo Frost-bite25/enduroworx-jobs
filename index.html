@@ -627,6 +627,15 @@ html.fullopen, html.fullopen body{overflow:hidden}
 #uptray .utstate{font-size:13px;font-weight:700;min-width:58px;text-align:right}
 #uptray .done .utstate{color:#0a8f3c} html:not(.light) #uptray .done .utstate{color:#4cd07d} #uptray .fail .utstate{color:#d33}
 #uptray .uterr, #uptray .utmsg{grid-column:2 / -1;font-size:12px;color:var(--muted)} #uptray .uterr{color:#d33}
+
+/* ---- computer layout: tidier cards ---- */
+.psum:empty{display:none}
+@media (min-width:760px){
+  .job details.parts > summary{padding:7px 11px;font-size:14px}
+  .jfoot{gap:8px}
+  .jfoot .btn.small, .jfoot summary.btn.small{padding:7px 11px;font-size:14px}
+  .job .items .cost{white-space:nowrap}
+}
 </style>
 </head>
 <body>
@@ -644,7 +653,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.21.0";
+const APP_VERSION = "2.21.1";
 const APP_BUILD   = "2026-11-30";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -707,6 +716,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.21.1","1 Dec","Computer layout: cards no narrower than ~420px, columns balanced by real card height, tidier sections"],
   ["2.21.0","30 Nov","Upload progress bar for photos and videos, with ✓ Done for each one"],
   ["2.20.1","30 Nov","Customer booking: cell number is now required; email is optional"],
   ["2.20.0","30 Nov","Photos work from any browser: iPhone (HEIC) photos are converted automatically in Chrome, Brave, Edge and on Windows"],
@@ -1352,7 +1362,7 @@ function jobCard(job){
           ${(() => { const ps = s.parts.filter(p => p.itemId === it.id); return ps.length ? `<span class="ptag">🔩 ${ps.map(p => esc(p.name)).join(', ')} · ${money(ps.reduce((a,p)=>a+partLine(p),0))}</span>` : ''; })()}
         ${ed ? `</button>` : `</div>`}
         ${staff
-          ? `<button class="cost" data-act="edit-cost" data-id="${id}" data-item="${it.id}" title="Estimate only, not invoiced">${it.cost?`est. ${money(it.cost)}`:'+ estimate'}</button>`
+          ? `<button class="cost" data-act="edit-cost" data-id="${id}" data-item="${it.id}" title="Estimate only, not invoiced">${it.cost?`est. ${money(it.cost)}`:'+ est.'}</button>`
           : `<span class="cost ro">${it.cost?`est. ${money(it.cost)}`:''}</span>`}
         ${ed ? `<button class="x" data-act="del-item" data-id="${id}" data-item="${it.id}" aria-label="Remove">×</button>` : `<span class="x"></span>`}
       </li>`; }).join('')}
@@ -1399,7 +1409,7 @@ function notesPanel(job){
   if(!staff && !notes.length) return '';           // customers only see notes, never add them
   const last = notes[notes.length - 1];
   return `<details class="parts notesp" data-id="${id}" ${open?'open':''}>
-    <summary>📝 Notes <span class="psum">${notes.length ? `<b>${notes.length}</b> · last ${esc(ago(last.t))}` : 'none yet'}</span></summary>
+    <summary>📝 Notes <span class="psum">${notes.length ? `<b>${notes.length}</b> · last ${esc(ago(last.t))}` : ''}</span></summary>
     ${notes.length ? `<ul class="nlist">${notes.map(n => `<li class="${n.staff===false?'ncust':''}">
         <div class="ntext">${esc(n.text)}</div>
         <div class="nmeta">${esc(n.by||'')}${n.staff===false?' · customer':''} · ${esc(fmtStamp(n.t))}
@@ -1433,7 +1443,7 @@ function mediaPanel(job){
   const id = job.id, list = jobMedia(job), staff = state.staff, open = state.mediaOpen.has(id);
   if(!list.length && !(staff && mediaOk())) return '';
   const nP = list.filter(m => m.type !== 'video').length, nV = list.length - nP;
-  const sum = list.length ? [nP && `<b>${nP}</b> photo${nP===1?'':'s'}`, nV && `<b>${nV}</b> video${nV===1?'':'s'}`].filter(Boolean).join(' · ') : 'none yet';
+  const sum = list.length ? [nP && `<b>${nP}</b> photo${nP===1?'':'s'}`, nV && `<b>${nV}</b> video${nV===1?'':'s'}`].filter(Boolean).join(' · ') : '';
   return `<details class="parts mediap" data-id="${id}" ${open?'open':''}>
     <summary>📷 Photos <span class="psum">${sum}</span></summary>
     ${list.length ? `<div class="mgrid">${list.map((m,i) => `<button class="mthumb" data-act="media-view" data-id="${id}" data-i="${i}" title="${esc(m.caption||'')}">
@@ -1666,7 +1676,7 @@ function partsPanel(job, s){
     </div>` : '';
   const sum = [s.labour.length ? `labour <b>${money(s.labourTotal)}</b>` : '', s.parts.length ? `${s.parts.length} part${s.parts.length===1?'':'s'} <b>${money(s.partsTotal)}</b>` : ''].filter(Boolean).join(' · ');
   return `<details class="parts" data-id="${id}" ${open?'open':''}>
-    <summary>🔩 Parts &amp; labour <span class="psum">${sum || 'none yet'}</span></summary>
+    <summary>🔩 Parts &amp; labour <span class="psum">${sum || ''}</span></summary>
     ${lines.length ? `<ul class="plist">${s.labour.map(row).join('')}${s.parts.map(row).join('')}</ul>` : ''}
     ${addForm}
     ${lines.length ? `<div class="ptotals">Labour ${money(s.labourTotal)} + Parts ${money(s.partsTotal)} = <b>Invoice ${money(s.invoice)}</b>${s.est ? `<span class="pest">Task estimates were ${money(s.est)}</span>` : ''}</div>`
@@ -2163,20 +2173,33 @@ const waToWorkshop = job => waLink(WORKSHOP_WHATSAPP,
   `Hi Erik, it's ${job.customer || myName()} about my ${job.bike || 'bike'}${job.createdAt ? ` (booked in ${new Date(job.createdAt).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})})` : ''}. `);
 
 // How many card columns fit the screen
-const colsFor = w => w < 760 ? 1 : w < 1180 ? 2 : w < 1600 ? 3 : w < 2100 ? 4 : 5;
+const CARD_MIN = 420;   // narrowest a card may get on a computer before we drop a column
+const colsFor = w => w < 760 ? 1 : Math.max(2, Math.min(5, Math.floor((w - 56 + 26) / (CARD_MIN + 26))));
 // Deal cards into the shortest column, keeping their order left-to-right, top-to-bottom
 function masonry(jobs){
   const n = colsFor(window.innerWidth);
   if(n === 1) return `<div class="joblist">${jobs.map(jobCard).join('')}</div>`;
   const cols = Array.from({length:n}, () => ({h:0, html:''}));
+  let ord = 0;
   for(const j of jobs){
     const items = Object.keys(j.items||{}).length;
     const h = 7 + items * 1.6 + (j.notes ? 1.2 : 0) + (j.due ? 0.4 : 0);
     const c = cols.reduce((a,b) => b.h < a.h ? b : a);
-    c.h += h; c.html += jobCard(j);
+    c.h += h; c.html += jobCard(j).replace('<div class="job', `<div data-ord="${ord++}" class="job`);
   }
   return `<div class="mason">${cols.map(c => `<div class="mcol">${c.html}</div>`).join('')}</div>`;
 }
+// After drawing, deal the cards again into the shortest column using their real heights,
+// so no column ends up with a big empty gap at the bottom.
+function balanceMason(){
+  const m = app.querySelector('.mason'); if(!m) return;
+  const cols = [...m.children], gap = parseFloat(getComputedStyle(cols[0]).rowGap) || 16;
+  const cards = [...m.querySelectorAll(':scope > .mcol > .job[data-ord]')].sort((a, b) => a.dataset.ord - b.dataset.ord);
+  const sized = cards.map(c => [c, c.offsetHeight]);
+  const h = cols.map(() => 0);
+  for(const [c, ch] of sized){ const k = h.indexOf(Math.min(...h)); cols[k].appendChild(c); h[k] += ch + gap; }
+}
+window.addEventListener('load', () => VIEW !== 'tv' && balanceMason());
 let lastCols = colsFor(window.innerWidth);
 window.addEventListener('resize', () => { const n = colsFor(window.innerWidth); if(n !== lastCols && VIEW !== 'tv'){ lastCols = n; render(); } });
 
@@ -2986,6 +3009,7 @@ function render(){
     : state.phase === 'profile' ? renderProfile()
     : renderBoard() + (board ? renderFull() : '');
   document.documentElement.classList.toggle('fullopen', !!board);
+  balanceMason();
   if(fbTop){ const n = app.querySelector('.fullbox'); if(n) n.scrollTop = fbTop; }
   if(key){
     const el = app.querySelector(`[data-draft="${CSS.escape(key)}"]`);
