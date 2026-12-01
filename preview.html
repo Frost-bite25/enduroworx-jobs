@@ -133,24 +133,34 @@
   .chev{color:var(--muted)}
   .jl-card{padding:12px;border-top:1px solid var(--line);background:var(--bg)} .jl-card .job{margin:0}
   /* customers list */
-  .clist{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-  .cl-head,.cl-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.8fr) minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 14px}
+  /* one grid for the whole table: every row shares the same column widths (rows use subgrid) */
+  .clist{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;
+    display:grid;grid-template-columns:minmax(190px,1.5fr) minmax(0,1.5fr) max-content minmax(110px,max-content) max-content;column-gap:18px}
+  .cl-head,.cl-row{grid-column:1 / -1;display:grid;grid-template-columns:subgrid;align-items:center;padding:9px 14px}
+  .cl-jobs{white-space:nowrap}
+  .cl-acts .ph{visibility:hidden}
   .cl-head{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;background:var(--panel2)}
   .cl-row{border-top:1px solid var(--line);font-size:14px}
   .cl-name{display:flex;gap:6px;align-items:center;flex-wrap:wrap} .cl-name b{margin-right:2px}
   .cl-email,.cl-cell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .cl-email a,.cl-cell a{color:var(--text);text-decoration:none}
-  .cl-acts{display:flex;gap:6px;justify-content:flex-end}
+  .cl-acts{display:grid;grid-auto-flow:column;gap:6px;justify-content:end}
   @media (max-width: 759px){
     .jl-head,.cl-head{display:none}
     .jl-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name status" "prog flags" "due est";gap:6px 10px}
     .jl-name{grid-area:name} .jl-status{grid-area:status} .jl-prog{grid-area:prog} .jl-due{grid-area:due;font-size:13px}
     .jl-est{grid-area:est;text-align:right} .jl-booked{display:none} .jl-flags{grid-area:flags}
     .jl-card{padding:8px}
-    .cl-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name acts" "email email" "cell jobs";gap:4px 10px}
+    .clist{display:block}
+    .cl-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name name" "email email" "cell jobs" "acts acts";gap:4px 10px}
+    .cl-acts{display:flex;flex-wrap:wrap;justify-content:flex-start;margin-top:4px}
+    .cl-acts .ph{display:none}
     .cl-name{grid-area:name} .cl-acts{grid-area:acts} .cl-email{grid-area:email;font-size:13px} .cl-cell{grid-area:cell;font-size:13px} .cl-jobs{grid-area:jobs;font-size:13px;text-align:right}
   }
-  .hist summary{color:var(--muted)}
+  .jfoot .jbreak{flex-basis:100%;height:0;margin-bottom:-8px}
+  .jfoot .histbtn{margin-left:auto;color:var(--muted)} .jfoot .histbtn.on{color:var(--text)}
+  .histbtn .hn{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--panel2);font-size:11px;line-height:18px;text-align:center}
+  .histbox{border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
   .donemore{text-align:center;margin:6px 0 18px}
   .jfoot + .hist{margin-top:12px}
   .lg{padding:4px 12px 10px}
@@ -312,6 +322,7 @@
   .pagetabs button.on{color:#fff;border-bottom-color:#0505f0}
   .pagetabs button:not(.on):hover{color:var(--text)}
   @media (max-width:500px){ .pagetabs button{padding:10px 10px 11px;font-size:16px} }
+  @media (max-width:440px){ .pagetabs{gap:2px;overflow-x:auto;scrollbar-width:none} .pagetabs svg{display:none} .pagetabs button{padding:10px 8px 11px;font-size:15px;white-space:nowrap} }
   .bar2 .chips{margin:0;flex:1 1 100%;order:5}
   .csearch{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;margin-bottom:12px}
   .cust{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
@@ -380,6 +391,12 @@
   .hbtns .btn.small.exp{padding:5px 11px;font-size:13px;gap:5px;border-radius:8px}
   .hbtns .btn.small.exp svg{width:13px;height:13px}
   .hbtns .conn{font-size:11.5px}
+  .hbtns .qbst{font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .hbtns .qbst.ok{color:#3fcf7a} html.light .hbtns .qbst.ok{color:#11803c} .hbtns .qbst.bad{color:#ff6b6b;font-weight:700} html.light .hbtns .qbst.bad{color:#c1272d}
+  .hbtns .qbst.busy{color:var(--accent,#2f6fff)}
+  .qbup svg.spin{animation:qbspin .8s linear infinite} @keyframes qbspin{to{transform:rotate(360deg)}}
+  @media (max-width:520px){ .qbup .lg2{display:none} }
+  @media (max-width:440px){ .qbup{font-size:0!important;padding:6px 8px!important} .qbup svg{width:15px!important;height:15px!important} .hbtns .qbst{font-size:10.5px;max-width:66px;overflow:hidden;text-overflow:ellipsis} .top .qrtile{display:none} }
   .qrtile{padding:4px;border-radius:10px} .qrtile span{display:none}
   .qrtile img{width:54px;height:54px}
 
@@ -729,7 +746,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.23.6";
+const APP_VERSION = "2.23.8";
 const APP_BUILD   = "2026-12-01";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -796,6 +813,8 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.23.8","1 Dec","Update products button at the top right, showing when the QuickBooks list was last updated"],
+  ["2.23.7","1 Dec","Customers list lines up; History button on the right of each card’s buttons; cards no longer jump columns while you work; page tabs fit narrow phones"],
   ["2.23.6","1 Dec","Storage invoices to QuickBooks: one tap on a due month creates the invoice (storage fee plus any extras)"],
   ["2.23.5","1 Dec","Clearer messages (problems in red) and the app’s own pop-up boxes instead of the browser’s plain ones"],
   ["2.23.4","1 Dec","Tasks on stored bikes: to-do list with optional extra charges that go on the next storage invoice"],
@@ -1560,12 +1579,14 @@ function jobCard(job){
             <button data-act="xport" data-k="csv" data-id="${id}">📄 Spreadsheet CSV</button>
             ${navigator.share ? `<button data-act="xport" data-k="share" data-id="${id}">📤 Share…</button>` : ''}
             <button data-act="accounts" data-id="${id}">🔍 Preview &amp; options…</button>
-          </div></details>
-        <button class="btn small inv" data-act="invoiced" data-id="${id}">Mark invoiced</button>` : ''}
+          </div></details>` : ''}
+      ${staff ? '<span class="jbreak"></span>' : ''}
+      ${staff && TO_INVOICE.includes(job.status) ? `<button class="btn small inv" data-act="invoiced" data-id="${id}">Mark invoiced</button>` : ''}
       ${staff ? (!isOpen(job)
         ? `<button class="btn small ghost" data-act="reopen" data-id="${id}">Reopen</button>
            ${job.status==='invoiced'?`<button class="btn small ghost danger" data-act="del-job" data-id="${id}">Delete</button>`:''}`
         : `<button class="btn small ghost" data-act="collected" data-id="${id}">Mark collected</button>`) : ''}
+      ${histButton(job)}
     </div>
     ${historyPanel(job)}
   </div>`;
@@ -2174,14 +2195,18 @@ function renderActivity(){
     ${list.length ? `<div class="lg lgbox">${logGroups(list, true)}</div>` : `<div class="empty">${state.log ? 'No activity yet.' : 'Loading…'}</div>`}
     <p class="hint" style="text-align:center">Showing the latest ${Math.min(400, (state.log||[]).length)} changes. Each job card also has its full history.</p>`;
 }
-// Per-job history (bottom of each job card, staff)
-function historyPanel(job){
+// History (staff): a button at the right of each card's action row; the list opens underneath the buttons
+function histButton(rec){
   if(!state.staff) return '';
-  const id = job.id, open = state.histOpen.has(id), entries = state.jobLogs[id];
-  return `<details class="parts hist" data-id="${id}" ${open?'open':''}>
-    <summary>🕘 History <span class="psum">${entries ? `${entries.length} change${entries.length===1?'':'s'}` : ''}</span></summary>
-    ${open ? (entries ? (entries.length ? `<div class="lg">${logGroups(entries, false)}</div>` : '<p class="hint" style="padding:0 12px 10px">No changes recorded yet. Changes are logged from v2.0.0 onwards.</p>') : '<p class="hint" style="padding:0 12px 10px">Loading…</p>') : ''}
-  </details>`;
+  const open = state.histOpen.has(rec.id), entries = state.jobLogs[rec.id];
+  return `<button class="btn small ghost histbtn ${open ? 'on' : ''}" data-act="hist" data-id="${rec.id}" aria-expanded="${open}">🕘 History${entries && entries.length ? ` <span class="hn">${entries.length}</span>` : ''} ${open ? '▴' : '▾'}</button>`;
+}
+function historyPanel(rec){
+  if(!state.staff || !state.histOpen.has(rec.id)) return '';
+  const entries = state.jobLogs[rec.id];
+  return `<div class="hist histbox" data-id="${rec.id}">
+    ${entries ? (entries.length ? `<div class="lg">${logGroups(entries, false)}</div>` : '<p class="hint" style="padding:10px 12px">No changes recorded yet. Changes are logged from v2.0.0 onwards.</p>') : '<p class="hint" style="padding:10px 12px">Loading…</p>'}
+  </div>`;
 }
 const jobLogSubs = {};
 function watchJobLog(id){ jobLogSubs[id] ||= B().subscribeJobLog(id, a => { state.jobLogs[id] = a; render(); }); }
@@ -2276,12 +2301,13 @@ function renderCustomers(){
       <div class="cl-name"><b>${esc(c.name || 'No name yet')}</b>${pills}</div>
       <div class="cl-email">${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : '<span class="muted">—</span>'}</div>
       <div class="cl-cell">${ph ? `<a href="tel:${esc(ph)}">${esc(cellShown)}</a>${c.cell2 ? `<br><a href="tel:${esc(c.cell2)}" class="muted">${esc(showContact(c.cell2))}</a>` : ''}` : '<span class="muted">—</span>'}</div>
-      <div class="cl-jobs">${js.length ? `<b>${open}</b> open · ${js.length} total` : '<span class="muted">No jobs</span>'}</div>
+      <div class="cl-jobs">${js.length ? `<b>${open}</b> open · ${js.length} total` : '<span class="muted">No jobs</span>'}${nSto ? `<br><span class="muted">${nSto} in storage</span>` : ''}</div>
       <div class="cl-acts">
-        ${ph?`<a class="btn small wa" href="${esc(waLink(ph, `Hi ${firstName(c.name)}, `))}" target="_blank" rel="noopener" title="WhatsApp">${WA_ICON}</a>`:''}
-        ${js.length?`<button class="btn small" data-act="cust-jobs" data-keys="${filterKey}" data-name="${esc(c.name||'')}">Jobs</button>`:''}
+        ${ph?`<a class="btn small wa" href="${esc(waLink(ph, `Hi ${firstName(c.name)}, `))}" target="_blank" rel="noopener" title="WhatsApp">${WA_ICON}</a>`:`<span class="btn small wa ph" aria-hidden="true">${WA_ICON}</span>`}
+        ${js.length?`<button class="btn small" data-act="cust-jobs" data-keys="${filterKey}" data-name="${esc(c.name||'')}">Jobs</button>`:'<span class="btn small ph" aria-hidden="true">Jobs</span>'}
+        ${stos.length?`<button class="btn small" data-act="sto-cust" data-name="${esc(c.name||'')}">Storage</button>`:'<span class="btn small ph" aria-hidden="true">Storage</span>'}
         <button class="btn small" data-act="cust-book" data-email="${esc(c.email||'')}" data-cell="${esc(c.contactPhone||'')}" data-cell2="${esc(c.cell2||'')}" data-name="${esc(c.name||'')}">+ Book</button>
-        ${stoBtns}
+        <button class="btn small" data-act="sto-cust-new" data-email="${esc(c.email||'')}" data-cell="${esc(c.contactPhone||'')}" data-cell2="${esc(c.cell2||'')}" data-name="${esc(c.name||'')}">+ Store</button>
       </div></div>`;
     return `<div class="cust">
       <div class="chead"><b>${esc(c.name || 'No name yet')}</b>
@@ -2398,7 +2424,7 @@ function masonry(jobs){
     const items = Object.keys(j.items||{}).length;
     const h = 7 + items * 1.6 + (j.notes ? 1.2 : 0) + (j.due ? 0.4 : 0);
     const c = cols.reduce((a,b) => b.h < a.h ? b : a);
-    c.h += h; c.html += jobCard(j).replace('<div class="job', `<div data-ord="${ord++}" class="job`);
+    c.h += h; c.html += jobCard(j).replace('<div class="job', `<div data-ord="${ord++}" data-jid="${esc(j.id)}" class="job`);
   }
   return `<div class="mason">${cols.map(c => `<div class="mcol">${c.html}</div>`).join('')}</div>`;
 }
@@ -2410,8 +2436,18 @@ function balanceMason(){
   const cards = [...m.querySelectorAll(':scope > .mcol > .job[data-ord]')].sort((a, b) => a.dataset.ord - b.dataset.ord);
   const sized = cards.map(c => [c, c.offsetHeight]);
   const h = cols.map(() => 0);
-  for(const [c, ch] of sized){ const k = h.indexOf(Math.min(...h)); cols[k].appendChild(c); h[k] += ch + gap; }
+  // Same cards in the same view as last time (e.g. a photo or part was just added): keep each card in its column,
+  // so nothing jumps sideways while you work. Re-deal only when cards come or go, or the view or width changes.
+  const key = [state.page, state.tab, cols.length, ...cards.map(c => c.dataset.jid)].join('|');
+  const keep = masonMemo.key === key;
+  const place = {};
+  for(const [c, ch] of sized){
+    const k = keep && masonMemo.place[c.dataset.jid] != null ? masonMemo.place[c.dataset.jid] : h.indexOf(Math.min(...h));
+    cols[k].appendChild(c); h[k] += ch + gap; place[c.dataset.jid] = k;
+  }
+  masonMemo = {key, place};
 }
+let masonMemo = {key:'', place:{}};
 window.addEventListener('load', () => VIEW !== 'tv' && balanceMason());
 let lastCols = colsFor(window.innerWidth);
 window.addEventListener('resize', () => { const n = colsFor(window.innerWidth); if(n !== lastCols && VIEW !== 'tv'){ lastCols = n; render(); } });
@@ -2479,7 +2515,7 @@ function renderBoard(){
   return `<div class="wrap">
     <div class="top">${LOGO_PB}${state.staff?'':conn}
       ${!state.staff?`<span class="hright">${themeBtn()}<button class="btn small ghost" data-act="staff-login">Staff sign-in</button></span>`:''}
-      ${state.staff?`<div class="hright">${themeBtn()}<div class="hbtns"><button class="btn small exp" data-act="export" title="Spreadsheet or full backup"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10"/></svg>Export</button>${conn}</div>
+      ${state.staff?`<div class="hright">${themeBtn()}${qbHeader()}<div class="hbtns"><button class="btn small exp" data-act="export" title="Spreadsheet or full backup"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10"/></svg>Export</button>${conn}</div>
         ${makeQr()?`<button class="qrtile" data-act="qr" aria-label="Show customer QR code"><img src="${makeQr()}" alt=""></button>`:''}</div>`:''}
     </div>
     ${state.staff ? `<div class="who">Signed in as <b>${esc(myName())}</b> (${esc(loginAs)})
@@ -2659,9 +2695,11 @@ function stoCard(s){
       ${ph ? `<a class="btn small wa" href="${esc(waLink(ph, `Hi ${firstName(s.customer)}, `))}" target="_blank" rel="noopener">${WA_ICON} WhatsApp ${esc(firstName(s.customer))}</a>` : ''}
       <button class="btn small ghost" data-act="sto-edit" data-id="${id}">Edit</button>
       <button class="btn small ghost" data-act="sto-link" data-id="${id}" title="The customer's private link to this bike">Link</button>
+      <span class="jbreak"></span>
       ${stored ? `<button class="btn small ghost" data-act="sto-out" data-id="${id}">Mark collected</button>`
         : `<button class="btn small ghost" data-act="sto-back" data-id="${id}">Back in storage</button>
            <button class="btn small ghost danger" data-act="sto-del" data-id="${id}">Delete</button>`}
+      ${histButton(s)}
     </div>
     ${historyPanel(s)}
   </div>`;
@@ -3350,7 +3388,7 @@ async function openQbOnlineDialog(){
           case 'off':
             if(!await askYes('Disconnect QuickBooks? Send to QuickBooks stops working until someone connects again.')) return;
             busy('Disconnecting…'); await qbCall('/disconnect', {}); state.qbItems = null; draw(await qbStatus(true)); toast('QuickBooks disconnected'); break;
-          case 'sync': { busy('Updating…'); const r = await qbCall('/sync', {}); state.qbItems = null; loadQbItems(); draw(await qbStatus(true)); toast(`Products list updated: ${r.count}`); break; }
+          case 'sync': { busy('Updating…'); const r = await qbCall('/sync', {}); state.qbItems = null; loadQbItems(); state.qbSync = {state: 'ok', t: Date.now(), count: r.count}; draw(await qbStatus(true)); render(); toast(`Products updated from QuickBooks: ${r.count} products and services`, 'ok'); break; }
         }
       }catch(e){ toast('QuickBooks: ' + e.message); draw(state.qb); }
     };
@@ -3358,6 +3396,41 @@ async function openQbOnlineDialog(){
   draw(null);
   if(!dlg.open) dlg.showModal();
   try{ draw(await qbStatus(true)); }catch(e){ draw(null, 'Could not reach the QuickBooks link: ' + e.message); }
+}
+// Dashboard header: "Update products" button with a status line under it (count + time, Updating…, or Not updated)
+function qbHeader(){
+  if(!state.staff) return '';
+  if(!state.qbHeadLoaded && B()?.idToken){
+    state.qbHeadLoaded = true;
+    qbStatus(true).then(() => render()).catch(e => { state.qbSync = {state: 'err', msg: e.message}; render(); });
+  }
+  const q = state.qb, sy = state.qbSync || {};
+  const when = t => { const d = new Date(t), today = new Date().toDateString() === d.toDateString();
+    return today ? d.toLocaleTimeString('en-ZA', {hour: '2-digit', minute: '2-digit'}) : d.toLocaleDateString('en-ZA', {day: 'numeric', month: 'short'}); };
+  const line = sy.state === 'busy' ? '<span class="qbst busy">Updating…</span>'
+    : sy.state === 'err' ? `<span class="qbst bad" title="${esc(sy.msg || '')}">⚠ Failed</span>`
+    : q && !q.keys ? '<span class="qbst">QuickBooks not set up</span>'
+    : q && !q.connected ? '<span class="qbst">Not connected</span>'
+    : q?.items ? `<span class="qbst ok" title="Products list from QuickBooks">✓ ${q.items.count} · ${esc(when(q.items.syncedAt))}</span>`
+    : q ? '<span class="qbst">Not fetched yet</span>' : '<span class="qbst">…</span>';
+  return `<div class="hbtns"><button class="btn small exp qbup" data-act="qb-sync" ${sy.state === 'busy' ? 'disabled' : ''} title="Update the products and services list from QuickBooks">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${sy.state === 'busy' ? 'spin' : ''}"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3"/></svg><span class="lg2">Update </span>products</button>${line}</div>`;
+}
+async function qbSyncNow(){
+  if(state.qbSync?.state === 'busy') return;
+  state.qbSync = {state: 'busy'}; render();
+  try{
+    const st = await qbStatus(true);
+    if(!st.keys) throw new Error('QuickBooks isn’t set up on the server yet');
+    if(!st.connected){ state.qbSync = {state: 'err', msg: 'not connected'}; render(); toast('Products not updated: QuickBooks isn’t connected. Connect it first.', 'err'); return openQbOnlineDialog(); }
+    const r = await qbCall('/sync', {});
+    state.qbItems = null; await qbStatus(true);
+    state.qbSync = {state: 'ok', t: Date.now(), count: r.count}; render();
+    toast(`Products updated from QuickBooks: ${r.count} products and services`, 'ok');
+  }catch(e){
+    state.qbSync = {state: 'err', msg: e.message}; render();
+    toast(`Products not updated: ${e.message}`, 'err');
+  }
 }
 // Back from Intuit's login page
 function qbAfterReturn(){
@@ -3787,6 +3860,7 @@ app.addEventListener('click', async e => {
     case 'export': openExportDialog(); break;
     case 'qr': openQrDialog(); break;
     case 'tab': state.tab = b.dataset.tab; state.doneShow = 0; render(); break;
+    case 'hist': if(state.histOpen.has(id)) state.histOpen.delete(id); else { state.histOpen.add(id); watchJobLog(id); } render(); break;
     case 'done-more': state.doneShow = (state.doneShow || DONE_PAGE) + DONE_PAGE; render(); break;
     case 'inv-status': state.invStatus = b.dataset.f; render(); break;
     case 'page': if(b.dataset.page === 'customers') showCustomers(); else if(b.dataset.page === 'activity') showActivity(); else { state.page = b.dataset.page === 'storage' ? 'storage' : 'jobs'; render(); } break;
@@ -3876,6 +3950,7 @@ app.addEventListener('click', async e => {
     case 'xport': b.closest('details')?.removeAttribute('open'); accountsAction(job, b.dataset.k); break;
     case 'qb-csv': openQbDialog(); break;
     case 'qbo': openQbOnlineDialog(); break;
+    case 'qb-sync': qbSyncNow(); break;
     case 'pv-reset':
       if(IS_PREVIEW && await askYes('Start the preview again with fresh sample data? Anything you changed here is lost.')){ localStorage.removeItem(PREVIEW_KEY); location.reload(); }
       break;
@@ -4068,6 +4143,7 @@ async function onUser(user){
   if(dlg.open) dlg.close();
   unsubSto && unsubSto(); unsubSto = null; state.storage = {}; state.stoLoaded = false;
   state.user = user; state.jobs = {}; state.bin = {}; state.err = null;
+  state.qbHeadLoaded = false; state.qb = null; state.qbSync = null;
   state.login = {method:state.login.method, step:'enter', value:'', busy:false};
   if(!user){
     // No account needed: start a silent anonymous session for customers
