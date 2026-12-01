@@ -276,7 +276,25 @@
   .exbtn{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;margin-bottom:10px;padding:12px 14px}
   .exbtn span{font-size:13px;color:var(--muted);font-weight:400;line-height:1.4}
   .dfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
-  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:10px;font-size:14px;z-index:9;max-width:90vw}
+  .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;display:flex;align-items:flex-start;gap:10px;
+    min-width:240px;max-width:min(520px,92vw);padding:13px 18px 13px 14px;border-radius:12px;font-size:15px;font-weight:600;line-height:1.35;cursor:pointer;
+    background:#f5f6f8;color:#111;border:2px solid #c9ccd4;border-left:7px solid var(--accent,#2f6fff);box-shadow:0 14px 40px rgba(0,0,0,.55),0 0 0 4px rgba(0,0,0,.25);
+    animation:toastin .22s ease-out}
+  .toast .ti{flex:none;font-size:16px;line-height:1.3}
+  .toast.t-ok{border-left-color:#1fa64b} .toast.t-ok .ti{color:#1fa64b;font-weight:800}
+  .toast.t-err{background:#c1272d;color:#fff;border-color:#ff9b9b;border-left-color:#ffd1d1;animation:toastin .22s ease-out,toastnudge .5s .22s}
+  html.light .toast{background:#17181c;color:#fff;border-color:#000;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+  html.light .toast.t-err{background:#c1272d;border-color:#8f1116;border-left-color:#ffd1d1}
+  @keyframes toastin{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}
+  @keyframes toastnudge{0%,100%{transform:translate(-50%,0)}25%{transform:translate(calc(-50% - 6px),0)}75%{transform:translate(calc(-50% + 6px),0)}}
+  #askdlg{border:2px solid var(--accent,#2f6fff);border-radius:16px;background:var(--panel);color:var(--text);padding:0;width:min(440px,calc(100vw - 32px));box-shadow:0 24px 70px rgba(0,0,0,.6)}
+  #askdlg.danger{border-color:#d33}
+  #askdlg::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+  #askdlg .askf{margin:0;padding:20px 20px 16px}
+  #askdlg .askmsg{margin:0 0 14px;font-size:16px;font-weight:600;line-height:1.45;white-space:pre-line}
+  #askdlg .askin{width:100%;box-sizing:border-box;margin:0 0 14px;font-size:17px}
+  #askdlg .askbtns{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+  #askdlg .dangerbtn{background:#d33;border-color:#d33;color:#fff}
   .screenrow{padding:12px 0;border-top:1px solid var(--line)}
   .screenrow.new{background:#11183a;border-radius:10px;padding:12px 10px;border-top-color:transparent}
   .screenrow .srow{display:flex;gap:8px;align-items:center}
@@ -626,6 +644,9 @@ html.fullopen, html.fullopen body{overflow:hidden}
 #uptray{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;width:min(440px,calc(100vw - 24px));max-height:46vh;display:flex;flex-direction:column;
   background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.35);overflow:hidden}
 #uptray[hidden]{display:none}
+#uptray{border-width:2px;box-shadow:0 14px 44px rgba(0,0,0,.55),0 0 0 4px rgba(0,0,0,.2)}
+#uptray.busy{border-color:var(--accent,#2f6fff)} #uptray.ok{border-color:#1fa64b} #uptray.fail{border-color:#d33}
+#uptray.fail .uthead{background:color-mix(in srgb,#d33 16%,transparent)} #uptray.busy .uthead{background:color-mix(in srgb,var(--accent,#2f6fff) 12%,transparent)}
 #uptray .uthead{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
 #uptray .utttl{flex:1;font-weight:700;font-size:15px} #uptray .utttl span{display:block;font-weight:400;font-size:12px;color:var(--muted)}
 #uptray.ok .utttl{color:#0a8f3c} html:not(.light) #uptray.ok .utttl{color:#4cd07d} #uptray .bad{color:#d33}
@@ -708,7 +729,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.23.3";
+const APP_VERSION = "2.23.6";
 const APP_BUILD   = "2026-12-01";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -775,6 +796,9 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.23.6","1 Dec","Storage invoices to QuickBooks: one tap on a due month creates the invoice (storage fee plus any extras)"],
+  ["2.23.5","1 Dec","Clearer messages (problems in red) and the app’s own pop-up boxes instead of the browser’s plain ones"],
+  ["2.23.4","1 Dec","Tasks on stored bikes: to-do list with optional extra charges that go on the next storage invoice"],
   ["2.23.3","1 Dec","Add labour suggests services from QuickBooks and fills in their rate"],
   ["2.23.2","1 Dec","New status “Invoiced, awaiting collection”: Mark invoiced on a bike that’s still here; Mark collected then closes it. Invoiced and collected jobs move to a new Completed tab. History moved to the bottom of each card"],
   ["2.23.1","1 Dec","Export menu on a job no longer gets cut off at the edge of the card"],
@@ -914,7 +938,52 @@ function ago(ms){
   return n <= 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`;
 }
 function fmtDate(d){ if(!d) return ''; const x=new Date(d+'T00:00'); return isNaN(x)?d:x.toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short'}); }
-function toast(msg){ document.querySelectorAll('.toast').forEach(x=>x.remove()); const t=document.createElement('div'); t.className='toast'; t.textContent=msg; (dlg.open ? dlg : document.body).appendChild(t); setTimeout(()=>t.remove(),3200); }
+// Messages at the bottom of the screen. Problems (something to fix) show in red for longer; done/saved in green.
+const TOAST_ERR = /could ?n[o’']?t|can[’']?t|cannot|failed|please|^enter |^type |^add the|first\b|nothing to|no job number|isn[’']?t|aren[’']?t|not allowed|too big|the max is|only works|read-only|expired|wrong|check the|^qu?ickbooks: |^allow |^tick at least|before the date|only sends/i;
+const TOAST_OK = /^✓|saved|stored|restored|booked in|exported|copied|connected|disconnected|updated|deleted|moved to|sent to|already in|removed|created|thanks|^job .* booked/i;
+function toast(msg, kind){
+  msg = String(msg ?? '');
+  kind = kind || (TOAST_ERR.test(msg) ? 'err' : TOAST_OK.test(msg) ? 'ok' : 'info');
+  document.querySelectorAll('.toast').forEach(x => x.remove());
+  const t = document.createElement('div');
+  t.className = `toast t-${kind}`; t.setAttribute('role', kind === 'err' ? 'alert' : 'status');
+  t.innerHTML = `<span class="ti">${kind === 'err' ? '⚠️' : kind === 'ok' ? '✓' : 'ℹ︎'}</span><span class="tm"></span>`;
+  t.querySelector('.tm').textContent = msg;
+  t.onclick = () => t.remove();
+  const ask = document.getElementById('askdlg');
+  (ask?.open ? ask : dlg.open ? dlg : document.body).appendChild(t);
+  setTimeout(() => t.remove(), kind === 'err' ? 6000 : 3500);
+}
+// In-app replacements for the browser's plain confirm / prompt / alert boxes (same answers: true/false, text/null)
+function askBox({msg, value, input, ok = 'OK', danger = false, noCancel = false, numeric = false}){
+  return new Promise(resolve => {
+    let d = document.getElementById('askdlg');
+    if(!d){ d = Object.assign(document.createElement('dialog'), {id: 'askdlg'}); document.body.appendChild(d); }
+    d.className = danger ? 'danger' : '';
+    d.innerHTML = `<form method="dialog" class="askf">
+      <p class="askmsg"></p>
+      ${input ? `<input class="in askin" ${numeric ? 'inputmode="decimal"' : ''} autocomplete="off">` : ''}
+      <div class="askbtns">${noCancel ? '' : '<button class="btn" value="no" type="submit">Cancel</button>'}
+        <button class="btn ${danger ? 'dangerbtn' : 'primary'}" value="yes" type="submit"></button></div></form>`;
+    d.querySelector('.askmsg').textContent = msg;
+    d.querySelector('[value=yes]').textContent = ok;
+    const inp = d.querySelector('.askin'); if(inp){ inp.value = value ?? ''; inp.onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); d.close('yes'); } }; }
+    let done = false;
+    const finish = v => { if(done) return; done = true; resolve(v); };
+    d.onclose = () => finish(d.returnValue === 'yes' ? (input ? inp.value : true) : (input ? null : noCancel));
+    d.oncancel = () => { d.returnValue = 'no'; };
+    d.returnValue = '';
+    d.showModal();
+    setTimeout(() => { if(inp){ inp.focus(); inp.select(); } else d.querySelector('[value=yes]').focus(); }, 30);
+  });
+}
+const OK_WORDS = [[/^delete/i, 'Delete'], [/^remove/i, 'Remove'], [/^move .*bin/i, 'Move to Bin'], [/^sign out/i, 'Sign out'], [/^disconnect/i, 'Disconnect'],
+  [/^create invoice/i, 'Create invoice'], [/^close without/i, 'Close without saving'], [/^start the preview/i, 'Reset'], [/^changing/i, 'Carry on'], [/^mark /i, 'Yes']];
+const askYes = (msg, o = {}) => askBox({msg, ok: o.ok || (OK_WORDS.find(([r]) => r.test(msg)) || [, 'OK'])[1],
+  danger: o.danger ?? /delete|remove|forever|disconnect|lost|can.t be undone|bin\b/i.test(msg)});
+const askText = (msg, value = '') => askBox({msg, value: String(value ?? ''), input: true, ok: 'Save',
+  numeric: /\(R|\(\$|hours|quantity|rate per hour|price each|amount invoiced|extra charge|estimate/i.test(msg)});
+const tell = msg => askBox({msg, ok: 'OK', noCancel: true});
 function itemsOf(job){ return Object.entries(job.items||{}).map(([id,it])=>({id,...it})).sort((a,b)=>(a.t||0)-(b.t||0)); }
 function partsOf(job){ return Object.entries(job.parts||{}).map(([id,p])=>({id,...p})).sort((a,b)=>(a.t||0)-(b.t||0)); }
 const partLine = p => (+p.qty||1) * (+p.price||0);
@@ -1018,7 +1087,7 @@ async function firebaseBackend(){
     async completeEmailLink(){
       if(!A.isSignInWithEmailLink(auth, location.href)) return;
       let email = localStorage.getItem('jobboard.emailForSignIn')
-        || prompt('You opened the link on a different device. Please confirm your email address:');
+        || await askText('You opened the link on a different device. Please confirm your email address:');
       if(!email) return;
       try{ await A.signInWithEmailLink(auth, email.trim().toLowerCase(), location.href); }
       finally{ localStorage.removeItem('jobboard.emailForSignIn'); history.replaceState(null, '', baseUrl()); }
@@ -1258,7 +1327,7 @@ const state = { bin:{}, storage:{}, stoLoaded:false, stoTab:'stored', stoFilter:
   backend:null, phase:'loading',            // loading | login | profile | board
   user:null, profile:null, staff:false, keys:[],
   jobs:{}, loaded:false, online:true, err:null,
-  tab:'open', partsOpen:new Set(), histOpen:new Set(), notesOpen:new Set(), mediaOpen:new Set(), jobLogs:{}, log:null, logErr:null, logKind:'all', expanded:new Set(), view:(() => { try { return {jobs:'grid', customers:'grid', ...JSON.parse(localStorage.getItem('jobboard.view'))}; } catch { return {jobs:'grid', customers:'grid'}; } })(), page:'jobs', custFilter:'all', users:{}, usersErr:null, jobFilter:null, drafts:{}, screens:[], screensErr:null, newScreen:null, weather:null, weatherLocal:null, sharedWeatherAt:0,
+  tab:'open', partsOpen:new Set(), taskOpen:new Set(), taskInit:new Set(), histOpen:new Set(), notesOpen:new Set(), mediaOpen:new Set(), jobLogs:{}, log:null, logErr:null, logKind:'all', expanded:new Set(), view:(() => { try { return {jobs:'grid', customers:'grid', ...JSON.parse(localStorage.getItem('jobboard.view'))}; } catch { return {jobs:'grid', customers:'grid'}; } })(), page:'jobs', custFilter:'all', users:{}, usersErr:null, jobFilter:null, drafts:{}, screens:[], screensErr:null, newScreen:null, weather:null, weatherLocal:null, sharedWeatherAt:0,
   login:{method:'password', step:'enter', value:'', busy:false, confirm:null},
 };
 let unsubJobs = null, unsubScreens = null, unsubSto = null;
@@ -1720,10 +1789,10 @@ function openLightbox(id, i, kind){
   lb = {id, kind, i:Math.max(0, Math.min(i, list.length-1))};
   let el = document.getElementById('lbox');
   if(!el){ el = Object.assign(document.createElement('div'), {id:'lbox'}); document.body.appendChild(el);
-    el.addEventListener('click', e => { const a = e.target.closest('[data-lb]')?.dataset.lb;
+    el.addEventListener('click', async e => { const a = e.target.closest('[data-lb]')?.dataset.lb;
       if(a === 'prev') lbGo(-1); else if(a === 'next') lbGo(1); else if(a === 'close' || e.target === el) closeLightbox();
       else if(a === 'del'){ const m = lbList()[lb.i];
-        if(m && confirm('Delete this? It goes to the bin and is removed for good after 30 days.')){ const {id:jid, kind} = lb; act(async () => { await updRec(kind, jid, {[`media.${m.id}.deleted`]:Date.now(), [`media.${m.id}.deletedBy`]:myName(), ...touch()}); binMedia([m.key, m.thumbKey]); }); closeLightbox(); } } });
+        if(m && await askYes('Delete this? It goes to the bin and is removed for good after 30 days.')){ const {id:jid, kind} = lb; act(async () => { await updRec(kind, jid, {[`media.${m.id}.deleted`]:Date.now(), [`media.${m.id}.deletedBy`]:myName(), ...touch()}); binMedia([m.key, m.thumbKey]); }); closeLightbox(); } } });
     let x0 = null; el.addEventListener('touchstart', e => x0 = e.touches[0].clientX, {passive:true});
     el.addEventListener('touchend', e => { if(x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if(Math.abs(dx) > 50) lbGo(dx < 0 ? 1 : -1); x0 = null; });
     document.addEventListener('keydown', e => { if(!lb) return; if(e.key === 'Escape') closeLightbox(); if(e.key === 'ArrowRight') lbGo(1); if(e.key === 'ArrowLeft') lbGo(-1); });
@@ -1999,7 +2068,7 @@ function readOnly(b){
 }
 const RO_ACTS = new Set(['bin-restore','bin-erase','accounts','add','add-item','add-labour','add-note','add-part','collected','cust-book','del-item','del-job','del-note','del-part',
   'edit-cost','edit-job','edit-text','invoiced','new-job','notify','ready','reopen','remove','save-profile','seen-all','part-name','part-price','part-qty',
-  'sto-new','sto-edit','sto-acc','sto-remind','sto-inv','sto-uninv','sto-out','sto-back','sto-del','sto-seen','sto-plan','sto-cust-new']);
+  'sto-new','sto-edit','sto-acc','sto-remind','sto-inv','sto-uninv','sto-out','sto-back','sto-del','sto-seen','sto-plan','sto-cust-new','sto-tadd','sto-tprice','sto-tdel','sto-tick','sto-qb']);
 if(IS_PREVIEW && PREVIEW_READ_ONLY){
   document.documentElement.classList.add('ro');
   const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); toast(RO_MSG); };
@@ -2484,6 +2553,46 @@ const billedOf = (s, k) => (s.billed || {})[k];
 const stoDue = s => stoPeriods(s).filter(p => !billedOf(s, p.key));
 const stoNext = s => isStored(s) && s.dateIn ? addMonthsIso(s.dateIn, stoPeriods(s).length) : '';
 const stoNeedsMe = s => stoDue(s).length > 0 || !!(isStored(s) && s.collectReq && !s.collectReq.seen);
+// Tasks on a stored bike (charge the battery, wash before collection…). A done task with a price is an extra:
+// it goes on the next storage invoice, then is marked as billed in that month.
+const stoTasks = s => Object.entries(s.tasks || {}).map(([id, t]) => ({id, ...t})).sort((a, b) => (a.t || 0) - (b.t || 0));
+const stoOpenTasks = s => stoTasks(s).filter(t => !t.done);
+const stoExtras = s => stoTasks(s).filter(t => t.done && +t.price > 0 && !t.billedIn);
+const stoExtrasTotal = s => stoExtras(s).reduce((a, t) => a + (+t.price || 0), 0);
+function stoTasksPanel(s){
+  const staff = state.staff, ts = stoTasks(s), todo = ts.filter(t => !t.done).length;
+  if(!staff && !ts.length) return '';
+  // Open by default when there's something to do (once; after that it stays as staff left it)
+  if(staff && todo && !state.taskInit.has(s.id)){ state.taskInit.add(s.id); state.taskOpen.add(s.id); }
+  const open = state.taskOpen.has(s.id);
+  const row = t => `<li class="${t.done ? 'done' : ''}">
+      <input type="checkbox" data-act="sto-tick" data-id="${s.id}" data-item="${t.id}" ${t.done ? 'checked' : ''} ${staff ? '' : 'disabled'} aria-label="Done">
+      <div class="itext"><span class="tx">${esc(t.text)}</span>
+        ${staff && t.by ? `<span class="by">added by ${esc(t.by)}${t.done && t.doneBy ? ` · done by ${esc(t.doneBy)}` : ''}</span>` : t.done && t.doneAt ? `<span class="by">done ${esc(fmtD(new Date(t.doneAt).toLocaleDateString('en-CA', {timeZone:'Africa/Johannesburg'})))}</span>` : ''}
+        ${t.billedIn ? `<span class="by">on the ${esc(monthLabel(t.billedIn))} invoice</span>` : ''}</div>
+      ${staff && !t.billedIn ? `<button class="cost" data-act="sto-tprice" data-id="${s.id}" data-item="${t.id}" title="Extra charge, added to the next storage invoice once done">${+t.price ? money(+t.price) : '+ price'}</button>`
+        : `<span class="cost ro">${+t.price ? money(+t.price) : ''}</span>`}
+      ${staff && !t.billedIn ? `<button class="x" data-act="sto-tdel" data-id="${s.id}" data-item="${t.id}" aria-label="Remove">×</button>` : '<span class="x"></span>'}
+    </li>`;
+  const ex = stoExtrasTotal(s);
+  return `<details class="parts taskp" data-id="${s.id}" ${open ? 'open' : ''}>
+    <summary>🔧 Tasks <span class="psum">${[todo && `<b>${todo}</b> to do`, ts.length - todo && `${ts.length - todo} done`, staff && ex && `extras ${money(ex)} for the next invoice`].filter(Boolean).join(' · ')}</span></summary>
+    ${ts.length ? `<ul class="items">${ts.map(row).join('')}</ul>` : ''}
+    ${staff ? `<div class="addrow">
+      <input class="t" data-draft="st:${s.id}" placeholder="Add a task (e.g. Charge battery)…" value="${esc(state.drafts['st:' + s.id] || '')}" enterkeyhint="done">
+      <input class="c" data-draft="sp:${s.id}" placeholder="${CURRENCY} extra" inputmode="decimal" value="${esc(state.drafts['sp:' + s.id] || '')}">
+      <button class="btn small" data-act="sto-tadd" data-id="${s.id}">Add</button>
+    </div>
+    <p class="hint" style="margin:6px 12px 10px">A price is optional. Done tasks with a price are added to the next storage invoice.</p>` : ''}
+  </details>`;
+}
+function addStoTask(id){
+  const text = (state.drafts['st:' + id] || '').trim(); if(!text) return toast('Type the task first');
+  const price = parseCost(state.drafts['sp:' + id] || '');
+  delete state.drafts['st:' + id]; delete state.drafts['sp:' + id];
+  state.taskOpen.add(id);
+  act(() => B().updateStorage(id, {[`tasks.${uid()}`]:{text:text.slice(0, 300), price:price || 0, done:false, t:Date.now(), by:myName()}, ...touch()}));
+}
 function storedFor(s){
   const end = s.dateOut || todayIso(); if(!s.dateIn || s.dateIn > end) return '';
   const days = Math.round((new Date(end) - new Date(s.dateIn)) / 864e5);
@@ -2527,13 +2636,15 @@ function stoCard(s){
       <button class="btn small" data-act="sto-seen" data-id="${id}">Got it</button></div>` : ''}
     ${stored && req && req.seen ? `<div class="collreq">📅 Collecting <b>${esc(whenShort(req.date))}</b>${req.note ? ` · ${esc(req.note)}` : ''}</div>` : ''}
     <div class="stofee"><span>Storage <b>${s.fee ? money(s.fee) : '—'}</b> / month</span>${stoNext(s) ? `<span>Next invoice ${esc(fmtD(stoNext(s)))}</span>` : ''}</div>
-    ${due.map(p => `<div class="stodue"><div class="dtxt">⚠ <b>Invoice due</b> · ${esc(monthLabel(p.from))}
-        <small>${esc(perLabel(p))} · ${money(s.fee || 0)}${stamp(s.sent?.[p.key], 'sent to accounts')}${stamp(s.reminded?.[p.key], 'customer reminded')}</small></div>
+    ${due.map((p, i) => `<div class="stodue"><div class="dtxt">⚠ <b>Invoice due</b> · ${esc(monthLabel(p.from))}
+        <small>${esc(perLabel(p))} · ${money(s.fee || 0)}${i === 0 && stoExtrasTotal(s) ? ` + extras ${money(stoExtrasTotal(s))}` : ''}${stamp(s.sent?.[p.key], 'sent to accounts')}${stamp(s.reminded?.[p.key], 'customer reminded')}</small></div>
       <div class="btns">
+        ${stoQbOf(s, p.key) ? `<button class="btn small" data-act="sto-qbopen" data-id="${id}" data-p="${p.key}">📗 Open in QuickBooks</button>`
+          : `<button class="btn small" data-act="sto-qb" data-id="${id}" data-p="${p.key}" title="Create this month's invoice in QuickBooks">📗 QuickBooks</button>`}
         <button class="btn small" data-act="sto-acc" data-id="${id}" data-p="${p.key}" title="Email the invoice details to accounts">✉️ Accounts</button>
         ${ph ? `<button class="btn small wa" data-act="sto-remind" data-id="${id}" data-p="${p.key}" title="Remind the customer">${WA_ICON} Remind</button>` : ''}
         <button class="btn small inv" data-act="sto-inv" data-id="${id}" data-p="${p.key}">Mark invoiced</button>
-      </div></div>`).join('')}
+      </div>${stoQbLine(s, p.key)}</div>`).join('')}
     ${(s.vin || s.odo || s.bay || s.keys !== undefined) ? `<dl class="stoinfo">
       ${s.bay ? `<dt>Bay</dt><dd>${esc(s.bay)}</dd>` : ''}
       ${s.odo ? `<dt>Odo / hours</dt><dd>${esc(s.odo)}</dd>` : ''}
@@ -2541,6 +2652,7 @@ function stoCard(s){
       ${s.keys !== undefined ? `<dt>Keys</dt><dd>${s.keys ? 'With the workshop' : 'Customer kept them'}</dd>` : ''}
     </dl>` : ''}
     ${s.notes ? `<p class="notes">${esc(s.notes)}</p>` : ''}
+    ${stoTasksPanel(s)}
     ${mediaPanel(s, 'sto')}
     ${invoicePanel(s)}
     <div class="jfoot">
@@ -2567,8 +2679,50 @@ function invoicePanel(s){
       ${ps.map(p => { const b = billedOf(s, p.key);
         return row(p.from, perLabel(p), b ? b.amount : s.fee, b ? `<span class="st ok">✓ Invoiced</span>` : `<span class="st due">${staff ? 'Due' : 'To be invoiced'}</span>`)
           + (staff && b ? `<span class="by">Marked invoiced ${esc(fmtStamp(b.t))}${b.by ? ` by ${esc(b.by)}` : ''} <button class="linkbtn tiny" data-act="sto-uninv" data-id="${s.id}" data-p="${p.key}">Undo</button></span>` : '')
+          + (staff && stoQbOf(s, p.key) ? `<span class="by">📗 QuickBooks ${esc(stoQbOf(s, p.key).no)}${stoQbOf(s, p.key).link ? ` · <a href="${esc(stoQbOf(s, p.key).link)}" target="_blank" rel="noopener">Open ↗</a>` : ''}</span>` : '')
           + `</li>`; }).join('')}
     </ul></details>`;
+}
+
+/* ---------- Storage invoices to QuickBooks ---------- */
+// Invoice number per bike per month, e.g. ST2611-K7F3Q2 (Nov 2026). Re-sending the same month returns the same invoice.
+const stoQbNo = (s, key) => `ST${key.slice(2, 4)}${key.slice(5, 7)}-${String(s.id).slice(0, 6).toUpperCase().replace(/[^A-Z0-9]/g, 'X')}`;
+const stoQbOf = (s, key) => (state.qbSent[`${s.id}:${key}`]) || s.qbInv?.[key] || null;
+function stoQbLine(s, key){
+  const q = stoQbOf(s, key); if(!q) return '';
+  return `<div class="accsent">📗 In QuickBooks as invoice <b>${esc(q.no)}</b> · ${money(q.total)}${q.mode === 'sandbox' ? ' <span class="qbtest">TEST COMPANY</span>' : ''}${q.link ? ` · <a href="${esc(q.link)}" target="_blank" rel="noopener">Open ↗</a>` : ''}</div>`;
+}
+async function sendStoToQuickBooks(s, key){
+  s = state.storage[s.id] || s;
+  const p = stoPeriods(s).find(x => x.key === key); if(!p) return;
+  if(!(s.customer || '').trim()) return toast('Add the customer’s name to this bike first');
+  if(!(+s.fee > 0)) return toast('Set the monthly storage fee first');
+  let st;
+  try{ st = await qbStatus(); }catch(e){ return toast('QuickBooks: ' + e.message); }
+  if(!st.connected){ toast('Connect QuickBooks first'); return openQbOnlineDialog(); }
+  if(IS_PREVIEW && st.mode !== 'sandbox') return toast('The preview only sends to the QuickBooks test company, never to the real books');
+  const ex = stoExtras(s), reg = s.reg ? ` · ${regOf(s)}` : '', no = stoQbNo(s, key);
+  const lines = [{kind: 'storage', desc: `Storage ${perLabel(p)} · ${s.bike || 'bike'}${reg}`, qty: 1, rate: +s.fee},
+    ...ex.map(t => ({kind: 'storage', desc: `Extra: ${t.text}`, qty: 1, rate: +t.price}))];
+  const total = lines.reduce((a, l) => a + l.rate, 0);
+  const where = st.mode === 'sandbox' ? `the QuickBooks TEST company (${st.company || 'sandbox'})` : `QuickBooks (${st.company || 'Erik’s books'})`;
+  if(!await askYes(`Create storage invoice ${no} for ${s.customer} (${money(total)}${ex.length ? `, incl. ${ex.length} extra${ex.length === 1 ? '' : 's'}` : ''}) in ${where}?`, {ok: 'Create invoice'})) return;
+  toast('Sending to QuickBooks…');
+  try{
+    const r = await qbCall('/invoice', {jobNo: no, bike: s.bike || '', dueDays: QB.dueDays,
+      title: `Storage ${monthLabel(p.from)} · ${s.bike || 'bike'}${reg}`,
+      note: `Storage for your ${stoBike(s)}, ${perLabel(p)}. Thank you for storing with Enduroworx!`,
+      customer: {name: s.customer || '', email: jobEmail(s), cell: jobCell(s)}, lines});
+    const stamp = {id: r.id, no: r.docNumber, total: r.total, link: r.link, mode: st.mode, t: Date.now(), by: myName(), extras: ex.map(t => t.id)};
+    state.qbSent[`${s.id}:${key}`] = stamp;
+    await act(() => B().updateStorage(s.id, {[`qbInv.${key}`]: stamp, ...touch()}));
+    render();
+    if(r.warning) await tell(r.warning);
+    else toast(`${r.already ? 'Already in' : 'Sent to'} QuickBooks: invoice ${r.docNumber} · ${money(r.total)}${r.customerCreated ? ' · new customer added' : ''}`);
+  }catch(e){
+    toast('QuickBooks: ' + e.message);
+    if(/not connected|Connect to QuickBooks/.test(e.message)){ state.qb = null; openQbOnlineDialog(); }
+  }
 }
 
 /* ---------- customer's view of their stored bike ---------- */
@@ -2587,6 +2741,7 @@ function custStoCard(s){
     <div class="stofee"><span>Storage <b>${s.fee ? money(s.fee) : '—'}</b> / month</span>${stoNext(s) ? `<span>Next invoice ${esc(fmtD(stoNext(s)))}</span>` : ''}</div>
     ${stored && req ? `<div class="collreq">📅 You plan to collect it <b>${esc(whenShort(req.date))}</b>${req.note ? ` · ${esc(req.note)}` : ''}<br>
       <small>${req.seen ? '✓ The workshop has seen this and will have it ready.' : 'The workshop will see this straight away.'}</small></div>` : ''}
+    ${stoTasksPanel(s)}
     ${mediaPanel(s, 'sto')}
     ${invoicePanel(s)}
     <div class="jfoot">
@@ -2610,14 +2765,14 @@ function renderStorage(){
   const all = Object.values(state.storage), stored = all.filter(isStored), out = all.filter(s => !isStored(s));
   const tab = state.stoTab === 'out' ? 'out' : 'stored', f = state.stoFilter || 'all';
   const base = tab === 'out' ? out : stored;
-  const isDue = s => stoDue(s).length > 0, isReq = s => !!(isStored(s) && s.collectReq && !s.collectReq.seen);
-  let list = (f === 'due' ? base.filter(isDue) : f === 'req' ? base.filter(isReq) : base).filter(match);
+  const isDue = s => stoDue(s).length > 0, isReq = s => !!(isStored(s) && s.collectReq && !s.collectReq.seen), hasTodo = s => stoOpenTasks(s).length > 0;
+  let list = (f === 'due' ? base.filter(isDue) : f === 'req' ? base.filter(isReq) : f === 'todo' ? base.filter(hasTodo) : base).filter(match);
   list.sort(tab === 'out' ? (a, b) => isDue(b) - isDue(a) || (b.dateOut || '').localeCompare(a.dateOut || '')
     : (a, b) => (+(isDue(b) || isReq(b)) - +(isDue(a) || isReq(a))) || (a.customer || '').localeCompare(b.customer || ''));
-  const CH = [['all', 'All', base.length], ['due', '⚠ Invoice due', base.filter(isDue).length], ['req', '🔔 Wants to collect', base.filter(isReq).length]];
+  const CH = [['all', 'All', base.length], ['due', '⚠ Invoice due', base.filter(isDue).length], ['req', '🔔 Wants to collect', base.filter(isReq).length], ['todo', '🔧 Tasks to do', base.filter(hasTodo).length]];
   const chips = `<div class="chips">${CH.map(([k, l, n]) => (!n && k !== 'all' && k !== f) ? '' :
     `<button class="chip ${f === k ? 'on' : ''}" data-act="sto-filter" data-f="${k}">${l} <span>${n}</span></button>`).join('')}</div>`;
-  const dueP = all.flatMap(s => stoDue(s).map(() => s.fee || 0)), dueTotal = dueP.reduce((a, b) => a + b, 0);
+  const dueP = all.flatMap(s => stoDue(s).map((p, i) => (+s.fee || 0) + (i === 0 ? stoExtrasTotal(s) : 0))), dueTotal = dueP.reduce((a, b) => a + b, 0);
   return `<input class="csearch" data-draft="ssearch" type="search" placeholder="Search name, bike, reg no, bay or cell…" value="${esc(state.drafts.ssearch || '')}">
     <div class="bar2">
       <div class="tabs">
@@ -2722,7 +2877,7 @@ function openStoDialog(s, preset){
         if(cell || email) setTimeout(() => stoWelcome({...rec, id}), 150);
       } else {
         if(s.dateIn && s.dateIn !== data.dateIn && Object.keys(s.billed || {}).length
-          && !confirm('Changing the date in moves the invoice dates. Months already marked invoiced stay on their old dates. Carry on?')) return;
+          && !await askYes('Changing the date in moves the invoice dates. Months already marked invoiced stay on their old dates. Carry on?')) return;
         await B().updateStorage(s.id, data);
         dlg.close();
       }
@@ -2767,7 +2922,9 @@ function stoWelcome(s){
 }
 function stoRemind(s, key){
   const p = stoPeriods(s).find(x => x.key === key); if(!p) return;
-  const text = `Hi ${firstName(s.customer)}, a reminder that storage for your ${stoBike(s)} for ${perLabel(p)} is ${money(s.fee || 0)}. The invoice will follow shortly.`
+  const ex = stoExtras(s), exT = stoExtrasTotal(s);
+  const text = `Hi ${firstName(s.customer)}, a reminder that storage for your ${stoBike(s)} for ${perLabel(p)} is ${money(s.fee || 0)}`
+    + (ex.length ? `, plus ${ex.map(t => `${t.text} (${money(+t.price)})`).join(', ')}: ${money((+s.fee || 0) + exT)} in total` : '') + `. The invoice will follow shortly.`
     + `\nYour bike: ${storeUrl(s.id)}\n– ${SHOP_NAME}`;
   stoMsgDialog(s, `Remind ${firstName(s.customer)}?`, `Storage for <b>${esc(monthLabel(p.from))}</b> (${esc(perLabel(p))}).`,
     text, `Storage ${monthLabel(p.from)} – ${stoBike(s)}`,
@@ -2779,7 +2936,8 @@ function stoToAccounts(s, key){
   const L = [`STORAGE INVOICE – ${s.customer || ''}`, SHOP_NAME, '',
     `Customer: ${s.customer || ''}`, jobEmail(s) ? `Email: ${jobEmail(s)}` : null, jobCell(s) ? `Cell: ${showContact(jobCell(s))}` : null, '',
     `Bike: ${s.bike || '—'}`, s.reg ? `Reg no: ${regOf(s)}` : null, `In storage since: ${fmtD(s.dateIn, true)}`, '',
-    `Period: ${perLabel(p)} (${monthLabel(p.from)})`, `${STORAGE.qbItem}: ${money(s.fee || 0)}`, '',
+    `Period: ${perLabel(p)} (${monthLabel(p.from)})`, `${STORAGE.qbItem}: ${money(s.fee || 0)}`,
+    ...stoExtras(s).map(t => `Extra: ${t.text}: ${money(+t.price)}`), stoExtras(s).length ? `Total: ${money((+s.fee || 0) + stoExtrasTotal(s))}` : null, '',
     `Bike's page: ${storeUrl(s.id)}`].filter(x => x !== null);
   location.href = `mailto:${encodeURIComponent(accountsTo())}?subject=${encodeURIComponent(`STORAGE INVOICE – ${s.customer || ''} – ${monthLabel(p.from)}`)}&body=${encodeURIComponent(L.join('\n'))}`;
   act(() => B().updateStorage(s.id, {[`sent.${key}`]:{t:Date.now(), by:myName()}, ...touch()}));
@@ -2822,8 +2980,13 @@ function describeStoChange(s, patch){
     if(['updatedAt','contactKey','make','model','year','dateOut'].includes(k)) continue;
     const del = v && v.__del;
     if(k === 'status'){ if(v !== s.status) out.push(v === 'collected' ? `Collected${patch.dateOut ? ` on ${fmtD(patch.dateOut, true)}` : ''}` : 'Back in storage'); }
+    else if((m = k.match(/^tasks\.([^.]+)$/))) out.push(del ? `Task removed: “${(s.tasks?.[m[1]]?.text || '').slice(0, 80)}”` : `Task added: “${v.text.slice(0, 80)}”${+v.price ? ` (${money(v.price)})` : ''}`);
+    else if((m = k.match(/^tasks\.([^.]+)\.done$/))) out.push(`${v ? 'Task done' : 'Task not done'}: “${(s.tasks?.[m[1]]?.text || '').slice(0, 80)}”`);
+    else if((m = k.match(/^tasks\.([^.]+)\.price$/))) out.push(`Task price: “${(s.tasks?.[m[1]]?.text || '').slice(0, 60)}” ${v ? money(v) : 'no charge'}`);
+    else if(/^tasks\.[^.]+\.(doneBy|doneAt|billedIn)$/.test(k)) continue;
     else if((m = k.match(/^billed\.(.+)$/))) out.push(del ? `${monthLabel(m[1])} no longer marked invoiced` : `Invoiced ${monthLabel(m[1])} (${money(v.amount)})`);
     else if((m = k.match(/^sent\.(.+)$/))) out.push(`${monthLabel(m[1])} invoice sent to accounts`);
+    else if((m = k.match(/^qbInv\.(.+)$/))) out.push(`${monthLabel(m[1])} sent to QuickBooks as invoice ${v.no} (${money(v.total)})`);
     else if((m = k.match(/^reminded\.(.+)$/))) out.push(`Reminded customer about ${monthLabel(m[1])} via ${v.via}`);
     else if(k === 'welcomed') out.push(`Sent the customer their storage link via ${v.via}`);
     else if(k === 'collectReq') out.push(del ? 'Collection date removed' : `Wants to collect on ${fmtD(v.date, true)}${v.note ? `: “${v.note.slice(0, 80)}”` : ''}`);
@@ -2978,7 +3141,7 @@ function openJobDialog(job, preset){
   form.onsubmit = async e => {
     if(e.submitter?.value === 'delete'){
       e.preventDefault();
-      if(!confirm(`Move ${job.customer}'s job (${job.bike || 'bike'}) to the Bin?\n\nYou can restore it from the Bin for ${BIN_DAYS} days.`)) return;
+      if(!await askYes(`Move ${job.customer}'s job (${job.bike || 'bike'}) to the Bin?\n\nYou can restore it from the Bin for ${BIN_DAYS} days.`)) return;
       try{ await B().binJob(job.id); if(state.full === job.id) state.full = null; dlg.close(); toast('Moved to the Bin'); }catch(err){ toast('Could not delete: ' + friendlyError(err)); }
       return;
     }
@@ -3134,7 +3297,7 @@ async function sendToQuickBooks(job){
   // The preview holds made-up jobs: never let them reach Erik's real books
   if(IS_PREVIEW && st.mode !== 'sandbox') return toast('The preview only sends to the QuickBooks test company, never to the real books');
   const where = st.mode === 'sandbox' ? `the QuickBooks TEST company (${st.company || 'sandbox'})` : `QuickBooks (${st.company || 'Erik’s books'})`;
-  if(!confirm(`Create invoice ${no} for ${job.customer} (${money(s.invoice)}) in ${where}?`)) return;
+  if(!await askYes(`Create invoice ${no} for ${job.customer} (${money(s.invoice)}) in ${where}?`)) return;
   toast('Sending to QuickBooks…');
   try{
     const r = await qbCall('/invoice', {jobNo: no, bike: job.bike || '', dueDays: QB.dueDays,
@@ -3145,7 +3308,7 @@ async function sendToQuickBooks(job){
     state.qbSent[job.id] = stamp;
     await act(() => B().updateJob(job.id, {...stamp, ...touch()}));
     render();
-    if(r.warning) alert(r.warning);
+    if(r.warning) await tell(r.warning);
     else toast(`${r.already ? 'Already in' : 'Sent to'} QuickBooks: invoice ${r.docNumber} · ${money(r.total)}${r.customerCreated ? ' · new customer added' : ''}`);
   }catch(e){
     toast('QuickBooks: ' + e.message);
@@ -3185,7 +3348,7 @@ async function openQbOnlineDialog(){
           case 'close': dlg.close(); break;
           case 'on': { busy('Opening QuickBooks…'); const {url} = await qbCall('/connect', {return: location.origin + location.pathname}); location.href = url; break; }
           case 'off':
-            if(!confirm('Disconnect QuickBooks? Send to QuickBooks stops working until someone connects again.')) return;
+            if(!await askYes('Disconnect QuickBooks? Send to QuickBooks stops working until someone connects again.')) return;
             busy('Disconnecting…'); await qbCall('/disconnect', {}); state.qbItems = null; draw(await qbStatus(true)); toast('QuickBooks disconnected'); break;
           case 'sync': { busy('Updating…'); const r = await qbCall('/sync', {}); state.qbItems = null; loadQbItems(); draw(await qbStatus(true)); toast(`Products list updated: ${r.count}`); break; }
         }
@@ -3289,9 +3452,12 @@ function previewSample(){
   };
   const storage = {
     t1: sto('Jan van Wyk', 'jan.vanwyk@example.com', '+27820000101', 'Husqvarna', 'FE 350', 2019, 'CAW 12345', 75, 450, 2,
-      {colour: 'White', bay: 'A2', odo: '8 420 km', notes: 'Battery on a trickle charger.'}),
+      {colour: 'White', bay: 'A2', odo: '8 420 km', notes: 'Battery on a trickle charger.',
+       tasks: {k1: {text: 'Charge battery monthly', price: 0, done: true, doneBy: 'Nathan', doneAt: at(3), by: 'Erik Klootwyk', t: at(70)},
+               k2: {text: 'Fuel stabiliser in the tank', price: 120, done: true, doneBy: 'Nathan', doneAt: at(10), by: 'Erik Klootwyk', t: at(40)}}}),
     t2: sto('Megan Fourie', 'megan.f@example.com', '+27820000108', 'Triumph', 'Tiger 900 Rally', 2022, 'CX 54321', 200, 650, 7,
       {colour: 'Blue', bay: 'B1', odo: '14 900 km', plannedOut: ymd(5),
+       tasks: {k3: {text: 'Wash and check tyre pressures before collection', price: 250, done: false, by: 'Erik Klootwyk', t: at(1)}},
        collectReq: {date: ymd(5), note: 'Please check tyre pressures before I collect.', t: now - 2 * 3600e3, byUid: 'sample', seen: false}}),
     t3: sto('David Naidoo', 'david.naidoo@example.com', '+27820000109', 'KTM', '690 Enduro R', 2020, 'CAW 77881', 10, 450, 1,
       {colour: 'Orange', bay: 'A4', keys: false, plannedOut: ymd(60), notes: 'Owner kept the keys.'}),
@@ -3492,10 +3658,10 @@ dlg.addEventListener('close', () => { dlg.dataset.kind = ''; });
     return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
   dlg.addEventListener('pointerdown', e => { downOutside = e.target === dlg && outside(e); });
   dlg.addEventListener('input', e => { if(e.target.form) e.target.form.dataset.dirty = '1'; });
-  dlg.addEventListener('click', e => {
+  dlg.addEventListener('click', async e => {
     if(e.target !== dlg || !downOutside || !outside(e)) return;
     const f = dlg.querySelector('form');
-    if(f?.dataset.dirty && !confirm('Close without saving? What you typed will be lost.')) return;
+    if(f?.dataset.dirty && !await askYes('Close without saving? What you typed will be lost.')) return;
     dlg.close();
   });
 }
@@ -3514,7 +3680,7 @@ dlg.addEventListener('click', async e => {
       case 'ex-sto': exportStorage(); break;
       case 'qr-share': navigator.share({title:SHOP_NAME, text:'Book your bike in or follow its progress', url:baseUrl()}).catch(()=>{}); break;
       case 'add': {
-        const name = prompt('Name this screen', 'Workshop TV'); if(name == null) return;
+        const name = await askText('Name this screen', 'Workshop TV'); if(name == null) return;
         const token = randomToken(24);
         await B().addScreen(token, {name:name.trim() || 'Screen', createdAt:Date.now(), createdBy:state.user.uid});
         state.newScreen = token; renderScreensDialog();
@@ -3522,7 +3688,7 @@ dlg.addEventListener('click', async e => {
         break; }
       case 'copy': copyText(screenUrl(id), dlg.querySelector(`[data-url="${CSS.escape(id)}"]`)); break;
       case 'share': navigator.share({title:'Workshop TV board', url:screenUrl(id)}).catch(()=>{}); break;
-      case 'remove': if(confirm('Remove this screen? It will stop showing jobs straight away.')) await B().removeScreen(id); break;
+      case 'remove': if(await askYes('Remove this screen? It will stop showing jobs straight away.')) await B().removeScreen(id); break;
     }
   }catch(err){ toast(friendlyError(err)); }
 });
@@ -3616,7 +3782,7 @@ app.addEventListener('click', async e => {
         await B().setProfile(state.user.uid, p); state.profile = {...state.profile, ...p}; startBoard();
       });
       break; }
-    case 'signout': if(confirm('Sign out?')) B().signOut(); break;
+    case 'signout': if(await askYes('Sign out?')) B().signOut(); break;
     case 'screens': openScreensDialog(); break;
     case 'export': openExportDialog(); break;
     case 'qr': openQrDialog(); break;
@@ -3631,20 +3797,20 @@ app.addEventListener('click', async e => {
     case 'cust-jobs': state.jobFilter = {keys:b.dataset.keys.split('|'), name:b.dataset.name}; state.page = 'jobs'; state.tab = 'open'; render(); window.scrollTo(0,0); break;
     case 'cust-book': openJobDialog(null, {customer:b.dataset.name, email:b.dataset.email, cell:b.dataset.cell, cell2:b.dataset.cell2||''}); break;
     case 'copy-job-link': openLinkDialog(id); break;
-    case 'forget': if(confirm('Remove this bike from this phone? The workshop keeps its record.')){ forgetJob(id); startBoard(); } break;
+    case 'forget': if(await askYes('Remove this bike from this phone? The workshop keeps its record.')){ forgetJob(id); startBoard(); } break;
     case 'staff-login': state.phase = 'login'; render(); window.scrollTo(0,0); break;
     case 'back-to-board': state.phase = 'board'; render(); break;
     case 'new-job': openJobDialog(); break;
     case 'edit-job': openJobDialog(job); break;
     case 'add-item': addItem(id); break;
     case 'edit-text': {
-      const v = prompt('Edit item', it.text); if(v==null || !v.trim()) return;
+      const v = await askText('Edit item', it.text); if(v==null || !v.trim()) return;
       act(() => B().updateJob(id, {[`items.${item}.text`]:v.trim(), ...custMark(item), ...touch()})); break; }
     case 'edit-cost': {
-      const v = prompt(`Estimate for this task (${CURRENCY}). Only an estimate: the invoice uses Parts & labour.`, it.cost||''); if(v==null) return;
+      const v = await askText(`Estimate for this task (${CURRENCY}). Only an estimate: the invoice uses Parts & labour.`, it.cost||''); if(v==null) return;
       act(() => B().updateJob(id, {[`items.${item}.cost`]:parseCost(v), ...touch()})); break; }
     case 'del-item':
-      if(confirm(`Remove "${it.text}"?`)) act(() => B().updateJob(id, {[`items.${item}`]:B().del(), ...custMark(item), ...touch()})); break;
+      if(await askYes(`Remove "${it.text}"?`)) act(() => B().updateJob(id, {[`items.${item}`]:B().del(), ...custMark(item), ...touch()})); break;
     case 'collected': act(() => B().updateJob(id, {status: job?.status === 'awaiting' ? 'invoiced' : 'collected', collectedAt:Date.now(), ...touch()})); break;
     case 'add-part': addPart(id); break;
     case 'add-labour': addLabour(id); break;
@@ -3652,11 +3818,11 @@ app.addEventListener('click', async e => {
     case 'full': openFull(id); break;
     case 'full-close': closeFull(); break;
     case 'expand': state.expanded.has(id) ? state.expanded.delete(id) : state.expanded.add(id); render(); break;
-    case 'part-name': { const pt = job.parts[b.dataset.part]; const v = prompt(isLabour(pt) ? 'Labour description' : 'Part name', pt.name); if(v==null || !v.trim()) return;
+    case 'part-name': { const pt = job.parts[b.dataset.part]; const v = await askText(isLabour(pt) ? 'Labour description' : 'Part name', pt.name); if(v==null || !v.trim()) return;
       act(() => B().updateJob(id, {[`parts.${b.dataset.part}.name`]:v.trim(), ...touch()})); break; }
-    case 'part-qty': { const pt = job.parts[b.dataset.part]; const v = prompt(isLabour(pt) ? 'Hours' : 'Quantity', pt.qty||1); if(v==null) return;
+    case 'part-qty': { const pt = job.parts[b.dataset.part]; const v = await askText(isLabour(pt) ? 'Hours' : 'Quantity', pt.qty||1); if(v==null) return;
       act(() => B().updateJob(id, {[`parts.${b.dataset.part}.qty`]:parseFloat(String(v).replace(',', '.')) || 1, ...touch()})); break; }
-    case 'part-price': { const pt = job.parts[b.dataset.part]; const v = prompt(isLabour(pt) ? `Rate per hour (${CURRENCY})` : `Price each (${CURRENCY})`, pt.price||''); if(v==null) return;
+    case 'part-price': { const pt = job.parts[b.dataset.part]; const v = await askText(isLabour(pt) ? `Rate per hour (${CURRENCY})` : `Price each (${CURRENCY})`, pt.price||''); if(v==null) return;
       act(() => B().updateJob(id, {[`parts.${b.dataset.part}.price`]:parseCost(v), ...touch()})); break; }
     case 'add-note': addNote(id); break;
     case 'media-view': openLightbox(id, +b.dataset.i, b.dataset.kind); break;
@@ -3671,20 +3837,31 @@ app.addEventListener('click', async e => {
     case 'sto-acc': if(state.storage[id]) stoToAccounts(state.storage[id], b.dataset.p); break;
     case 'sto-remind': if(state.storage[id]) stoRemind(state.storage[id], b.dataset.p); break;
     case 'sto-inv': { const s = state.storage[id], k = b.dataset.p; if(!s) break;
-      const v = prompt(`Amount invoiced for ${monthLabel(k)} (${CURRENCY})`, s.fee || ''); if(v == null) break;
-      act(() => B().updateStorage(id, {[`billed.${k}`]:{amount:parseCost(v), t:Date.now(), by:myName()}, ...touch()})); break; }
-    case 'sto-uninv': if(confirm(`Mark ${monthLabel(b.dataset.p)} as not invoiced?`)) act(() => B().updateStorage(id, {[`billed.${b.dataset.p}`]:B().del(), ...touch()})); break;
+      const ex = stoExtras(s), exT = stoExtrasTotal(s);
+      const qbv = stoQbOf(s, k);
+      const v = await askText(`Amount invoiced for ${monthLabel(k)} (${CURRENCY})${qbv ? `\nIn QuickBooks as ${qbv.no}: ${money(qbv.total)}` : ex.length ? `\nStorage ${money(s.fee || 0)} + extras ${money(exT)}: ${ex.map(t => t.text).join(', ')}` : ''}`, qbv ? qbv.total : (+s.fee || 0) + exT || ''); if(v == null) break;
+      act(() => B().updateStorage(id, {[`billed.${k}`]:{amount:parseCost(v), t:Date.now(), by:myName(), ...(ex.length ? {extras:exT} : {})},
+        ...Object.fromEntries(ex.map(t => [`tasks.${t.id}.billedIn`, k])), ...touch()})); break; }
+    case 'sto-tadd': addStoTask(id); break;
+    case 'sto-qb': if(state.storage[id]) sendStoToQuickBooks(state.storage[id], b.dataset.p); break;
+    case 'sto-qbopen': { const q = state.storage[id] && stoQbOf(state.storage[id], b.dataset.p); if(q?.link) window.open(q.link, '_blank', 'noopener'); break; }
+    case 'sto-tprice': { const t = state.storage[id]?.tasks?.[item]; if(!t) break;
+      const v = await askText(`Extra charge for “${t.text}” (${CURRENCY}, blank for none)`, t.price || ''); if(v == null) break;
+      act(() => B().updateStorage(id, {[`tasks.${item}.price`]:parseCost(v) || 0, ...touch()})); break; }
+    case 'sto-tdel': { const t = state.storage[id]?.tasks?.[item]; if(t && await askYes(`Remove the task “${t.text}”?`)) act(() => B().updateStorage(id, {[`tasks.${item}`]:B().del(), ...touch()})); break; }
+    case 'sto-uninv': { const s = state.storage[id], k = b.dataset.p; if(!s || !await askYes(`Mark ${monthLabel(k)} as not invoiced?`)) break;
+      act(() => B().updateStorage(id, {[`billed.${k}`]:B().del(), ...Object.fromEntries(stoTasks(s).filter(t => t.billedIn === k).map(t => [`tasks.${t.id}.billedIn`, B().del()])), ...touch()})); break; }
     case 'sto-seen': act(() => B().updateStorage(id, {'collectReq.seen':true, ...touch()})); break;
     case 'sto-out': { const s = state.storage[id]; if(!s) break;
-      if(!confirm(`Mark ${s.customer}'s ${stoBike(s)} as collected today?\n\nMonthly invoices stop from today. Any month not yet invoiced stays on its card.`)) break;
+      if(!await askYes(`Mark ${s.customer}'s ${stoBike(s)} as collected today?\n\nMonthly invoices stop from today. Any month not yet invoiced stays on its card.`)) break;
       act(() => B().updateStorage(id, {status:'collected', dateOut:todayIso(), ...touch()})); break; }
     case 'sto-back': act(() => B().updateStorage(id, {status:'stored', dateOut:B().del(), ...touch()})); break;
     case 'sto-del': { const s = state.storage[id];
-      if(s && confirm(`Delete ${s.customer}'s storage record (${stoBike(s)}) for good?\n\nThis removes its photos and invoice history and can't be undone.`)) act(async () => { await B().removeStorage(id); toast('Deleted'); }); break; }
+      if(s && await askYes(`Delete ${s.customer}'s storage record (${stoBike(s)}) for good?\n\nThis removes its photos and invoice history and can't be undone.`)) act(async () => { await B().removeStorage(id); toast('Deleted'); }); break; }
     case 'sto-plan': if(state.storage[id]) openPlanDialog(state.storage[id]); break;
-    case 'sto-forget': if(confirm('Remove this bike from this phone? The workshop keeps its record.')){ forgetStore(id); startBoard(); } break;
-    case 'del-note': { if(!state.staff) break; const n = job.notesLog?.[b.dataset.note]; if(n && confirm('Delete this note?')) act(() => B().updateJob(id, {[`notesLog.${b.dataset.note}`]:B().del(), ...touch()})); break; }
-    case 'del-part': { const pt = job.parts[b.dataset.part]; if(confirm(`Remove "${pt.name}"?`)) act(() => B().updateJob(id, {[`parts.${b.dataset.part}`]:B().del(), ...touch()})); break; }
+    case 'sto-forget': if(await askYes('Remove this bike from this phone? The workshop keeps its record.')){ forgetStore(id); startBoard(); } break;
+    case 'del-note': { if(!state.staff) break; const n = job.notesLog?.[b.dataset.note]; if(n && await askYes('Delete this note?')) act(() => B().updateJob(id, {[`notesLog.${b.dataset.note}`]:B().del(), ...touch()})); break; }
+    case 'del-part': { const pt = job.parts[b.dataset.part]; if(await askYes(`Remove "${pt.name}"?`)) act(() => B().updateJob(id, {[`parts.${b.dataset.part}`]:B().del(), ...touch()})); break; }
     case 'seen-all': {
       const patch = {}; newReqs(job).forEach(it => patch[`items.${it.id}.seen`] = true);
       if(!Object.keys(patch).length) break;
@@ -3700,20 +3877,22 @@ app.addEventListener('click', async e => {
     case 'qb-csv': openQbDialog(); break;
     case 'qbo': openQbOnlineDialog(); break;
     case 'pv-reset':
-      if(IS_PREVIEW && confirm('Start the preview again with fresh sample data? Anything you changed here is lost.')){ localStorage.removeItem(PREVIEW_KEY); location.reload(); }
+      if(IS_PREVIEW && await askYes('Start the preview again with fresh sample data? Anything you changed here is lost.')){ localStorage.removeItem(PREVIEW_KEY); location.reload(); }
       break;
     case 'theme': toggleTheme(); break;
     case 'notify': openNotify(job); break;
     case 'reopen': act(() => B().updateJob(id, {status:'ready', ...touch()})); break;
     case 'del-job':
-      if(confirm(`Move ${job.customer}'s job to the Bin?\n\nYou can restore it from the Bin for ${BIN_DAYS} days.`)){ if(state.full === id) state.full = null; act(() => B().binJob(id)); } break;
+      if(await askYes(`Move ${job.customer}'s job to the Bin?\n\nYou can restore it from the Bin for ${BIN_DAYS} days.`)){ if(state.full === id) state.full = null; act(() => B().binJob(id)); } break;
     case 'bin-restore': act(async () => { await B().restoreJob(id); toast('Job restored'); }); break;
-    case 'bin-erase': { const j = state.bin[id]; if(j && confirm(`Delete ${j.customer}'s job forever?\n\nThis removes its work items, parts, notes, photos and history and can't be undone.`)) act(async () => { await B().eraseJob(id); toast('Deleted forever'); }); break; }
+    case 'bin-erase': { const j = state.bin[id]; if(j && await askYes(`Delete ${j.customer}'s job forever?\n\nThis removes its work items, parts, notes, photos and history and can't be undone.`)) act(async () => { await B().eraseJob(id); toast('Deleted forever'); }); break; }
   }
 });
 app.addEventListener('change', e => {
   const el = e.target, {act:a, id, item} = el.dataset;
   if(el.dataset.mediaUp){ uploadMedia(el.dataset.mediaUp, el.files, el.dataset.kind); el.value = ''; return; }
+  if(a === 'sto-tick') act(() => B().updateStorage(id, {[`tasks.${item}.done`]:el.checked, [`tasks.${item}.doneBy`]:el.checked ? myName() : '',
+    [`tasks.${item}.doneAt`]:el.checked ? Date.now() : 0, ...touch()}));
   if(a === 'tick') act(() => B().updateJob(id, {[`items.${item}.done`]:el.checked, [`items.${item}.doneBy`]:el.checked?myName():'',
     [`items.${item}.seen`]:true, ...touch()}));
   if(a === 'status'){
@@ -3728,7 +3907,7 @@ app.addEventListener('dragleave', e => { e.target.closest?.('details.mediap')?.c
 app.addEventListener('drop', e => { const d = e.target.closest?.('details.mediap'); if(!d || !state.staff || !mediaOk()) return; e.preventDefault(); d.classList.remove('drop'); uploadMedia(d.dataset.id, e.dataTransfer.files, d.dataset.kind); });
 app.addEventListener('toggle', e => {
   const d = e.target; if(!d.matches?.('details.parts') || d.closest('.job.full')) return;
-  const set = d.classList.contains('hist') ? state.histOpen : d.classList.contains('notesp') ? state.notesOpen : d.classList.contains('mediap') ? state.mediaOpen : state.partsOpen;
+  const set = d.classList.contains('hist') ? state.histOpen : d.classList.contains('taskp') ? state.taskOpen : d.classList.contains('notesp') ? state.notesOpen : d.classList.contains('mediap') ? state.mediaOpen : state.partsOpen;
   if(d.open === set.has(d.dataset.id)) return;
   d.open ? set.add(d.dataset.id) : set.delete(d.dataset.id);
   if(d.classList.contains('hist')){ if(d.open) watchJobLog(d.dataset.id); render(); }
@@ -3741,6 +3920,7 @@ app.addEventListener('keydown', e => {
   if(e.key === 'Enter' && k && /^[tc]:/.test(k)){ e.preventDefault(); addItem(k.slice(2)); }
   if(e.key === 'Enter' && (e.metaKey || e.ctrlKey) && k && /^n:/.test(k)){ e.preventDefault(); addNote(k.slice(2)); }
   if(e.key === 'Enter' && k && /^p[npqr]:/.test(k)){ e.preventDefault(); addPart(k.slice(3)); }
+  if(e.key === 'Enter' && k && /^s[tp]:/.test(k)){ e.preventDefault(); addStoTask(k.slice(3)); }
   if(e.key === 'Enter' && (e.target.id === 'ident' || e.target.id === 'pw')){ e.preventDefault(); state.login.method === 'password' ? loginPassword() : loginSend(); }
   if(e.key === 'Enter' && e.target.id === 'code'){ e.preventDefault(); loginCode(); }
   if(e.key === 'Enter' && e.target.id === 'pname'){ e.preventDefault(); app.querySelector('[data-act=save-profile]')?.click(); }

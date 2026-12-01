@@ -3,9 +3,10 @@
 //  GET  /qb/callback    Intuit sends the browser back here; we keep the login and return to the app (?qb=connected)
 //  GET  /qb/status      (staff)  connected?, company name, sandbox/production, last parts-list sync
 //  POST /qb/disconnect  (staff)  revokes the login and deletes it and the synced products list
-//  POST /qb/invoice     (staff)  {jobNo, customer:{name,email,cell}, bike, lines:[{kind:'labour'|'part', desc, qty, rate}], dueDays}
+//  POST /qb/invoice     (staff)  {jobNo, customer:{name,email,cell}, bike, lines:[{kind:'labour'|'part'|'storage', desc, qty, rate}], dueDays,
+//                                 title?, note?}   (title/note: storage invoices, e.g. "Storage Nov 2026 · KTM 690")
 //                       -> creates the invoice (and the customer if new). Safe to repeat: an existing invoice with the
-//                          same number (EW-1001) is returned instead of making a second one.
+//                          same number (EW-1001, or a storage number like ST2611-K7F3Q2) is returned instead of a second one.
 //  GET  /qb/items       (staff)  the products/services list from the nightly sync
 //  POST /qb/sync        (staff)  sync the products/services list now
 //  Cron: the 23:30 run syncs the products list (01:30 retries only if 23:30 didn't work).
@@ -44,6 +45,7 @@ function cfg(env) {
     web: prod ? 'https://qbo.intuit.com' : 'https://app.sandbox.qbo.intuit.com',
     labour: env.QB_LABOUR_ITEM || 'Labour',
     parts: env.QB_PARTS_ITEM || 'Bike Parts',
+    storage: env.QB_STORAGE_ITEM || 'Storage',
   };
 }
 function needKeys(c) {
@@ -229,14 +231,14 @@ async function createInvoice(req, env, who) {
   let b;
   try { b = await req.json(); } catch (e) { throw fail('Bad request', 400); }
   const docNo = String(b.jobNo || '');
-  if (!/^[A-Z]{1,6}-\d{1,9}$/.test(docNo)) throw fail('This job has no job number yet', 400);
+  if (!/^[A-Z0-9][A-Z0-9-]{2,20}$/.test(docNo)) throw fail('This job has no job number yet', 400);
   const name = cleanName(b.customer?.name);
   if (!name) throw fail('This job has no customer name', 400);
   const lines = Array.isArray(b.lines) ? b.lines : [];
   if (!lines.length) throw fail('Nothing to invoice: add parts or labour first', 400);
   if (lines.length > 200) throw fail('Too many lines', 400);
   for (const l of lines) {
-    if (!['labour', 'part'].includes(l.kind) || !Number.isFinite(+l.qty) || !Number.isFinite(+l.rate) || +l.qty <= 0)
+    if (!['labour', 'part', 'storage'].includes(l.kind) || !Number.isFinite(+l.qty) || !Number.isFinite(+l.rate) || +l.qty <= 0)
       throw fail('A parts or labour line is not right (check quantity and price)', 400);
   }
   const dueDays = Math.min(Math.max(parseInt(b.dueDays ?? 7, 10) || 0, 0), 120);
@@ -247,7 +249,7 @@ async function createInvoice(req, env, who) {
   const dup = (await query(env, c, conn, `select Id, DocNumber, TotalAmt from Invoice where DocNumber = ${q(docNo)}`)).Invoice?.[0];
   if (dup) return {already: true, id: dup.Id, docNumber: dup.DocNumber, total: dup.TotalAmt, link: `${c.web}/app/invoice?txnId=${dup.Id}`};
 
-  const items = await itemRefs(env, c, conn);
+  const items = await itemRefs(env, c, conn, [...new Set(lines.map(l => l.kind))]);
   const cust = await customerRef(env, c, conn, name, b.customer);
 
   const inv = {
@@ -255,15 +257,15 @@ async function createInvoice(req, env, who) {
     TxnDate: saDate(0),
     DueDate: saDate(dueDays),
     CustomerRef: {value: cust.id},
-    PrivateNote: `Job ${docNo}${b.bike ? ` · ${String(b.bike).slice(0, 200)}` : ''} · sent from the job board by ${who}`.slice(0, 4000),
-    CustomerMemo: {value: `${b.bike ? String(b.bike).slice(0, 200) + ' · ' : ''}Job ${docNo}. Thank you for riding with Enduroworx!`.slice(0, 1000)},
+    PrivateNote: `${b.title ? String(b.title).slice(0, 300) : `Job ${docNo}${b.bike ? ` · ${String(b.bike).slice(0, 200)}` : ''}`} · sent from the job board by ${who}`.slice(0, 4000),
+    CustomerMemo: {value: (b.note ? String(b.note) : `${b.bike ? String(b.bike).slice(0, 200) + ' · ' : ''}Job ${docNo}. Thank you for riding with Enduroworx!`).slice(0, 1000)},
     Line: lines.map(l => {
       const qty = +l.qty, rate = round2(+l.rate);
       return {
         DetailType: 'SalesItemLineDetail',
         Amount: round2(qty * rate),
         Description: String(l.desc || '').slice(0, 4000),
-        SalesItemLineDetail: {ItemRef: {value: l.kind === 'labour' ? items.labour : items.parts}, Qty: qty, UnitPrice: rate},
+        SalesItemLineDetail: {ItemRef: {value: items[l.kind]}, Qty: qty, UnitPrice: rate},
       };
     }),
   };
@@ -288,12 +290,14 @@ async function createInvoice(req, env, who) {
   };
 }
 
-async function itemRefs(env, c, conn) {
-  const want = [c.labour, c.parts];
-  const found = (await query(env, c, conn, `select Id, Name from Item where Name in (${want.map(q).join(', ')})`)).Item || [];
+// QuickBooks product for each line kind: labour -> "Labour", part -> "Bike Parts", storage -> "Storage"
+async function itemRefs(env, c, conn, kinds) {
+  const nameOf = {labour: c.labour, part: c.parts, storage: c.storage};
+  const want = kinds.map(k => [k, nameOf[k]]);
+  const found = (await query(env, c, conn, `select Id, Name from Item where Name in (${want.map(([, n]) => q(n)).join(', ')})`)).Item || [];
   const byName = n => found.find(i => i.Name.toLowerCase() === n.toLowerCase())?.Id;
-  const out = {labour: byName(c.labour), parts: byName(c.parts)};
-  for (const [k, n] of [['labour', c.labour], ['parts', c.parts]]) {
+  const out = Object.fromEntries(want.map(([k, n]) => [k, byName(n)]));
+  for (const [k, n] of want) {
     if (out[k]) continue;
     // In the test company only, add the missing product so testing can start straight away
     if (c.prod) throw fail(`There is no product/service called "${n}" in QuickBooks`, 409);
