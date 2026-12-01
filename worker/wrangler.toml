@@ -15,8 +15,14 @@ FIREBASE_PROJECT_ID = "enduroworx-jobs"
 STAFF = "erik@enduroworx.co.za,+27832716949,shannon@manapp.co.za,nathan@enduroworx.co.za"
 ALLOWED_ORIGINS = "https://tools.enduroworx.co.za"
 MAX_MB = "95"
-# Nightly backup trigger (see startNightlyBackup in src/index.js)
+# Nightly backup trigger and QuickBooks products sync (see startNightlyBackup in src/index.js)
 BACKUP_REPO = "Frost-bite25/enduroworx-backups"
+
+# QuickBooks: "sandbox" while testing with the Development keys, "production" once Intuit approves the app
+QB_ENV = "sandbox"
+# Must match QB.labourItem / QB.partsItem in index.html
+QB_LABOUR_ITEM = "Labour"
+QB_PARTS_ITEM = "Bike Parts"
 
 # Cron times are UTC: 21:30 = 23:30 SA time, 23:30 = 01:30 SA time (retry; skipped if 23:30 worked)
 [triggers]
