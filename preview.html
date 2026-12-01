@@ -186,6 +186,8 @@
   .arow i{color:var(--muted);font-style:normal;font-size:12px} .arow.muted{color:var(--muted);font-size:12px;border-top:0;padding-top:0}
   .arow.warn{color:#f5c45a;font-size:12px} .arow.tot{font-size:16px;border-top:2px solid var(--line)}
   .xmenu{position:relative;display:inline-block}
+  /* faded (finished) cards get their own layer, so lift the card while its Export menu is open */
+  .job:has(details.xmenu[open]),.fullcard:has(details.xmenu[open]){position:relative;z-index:60}
   .xmenu summary{list-style:none;cursor:pointer} .xmenu summary::-webkit-details-marker{display:none}
   .xlist{position:absolute;bottom:calc(100% + 6px);left:0;z-index:40;min-width:220px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:0 10px 30px #000a;display:flex;flex-direction:column}
   .xlist button{background:none;border:0;color:var(--text);text-align:left;padding:10px 12px;border-radius:7px;font-size:14px;cursor:pointer}
@@ -699,7 +701,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.23.0";
+const APP_VERSION = "2.23.1";
 const APP_BUILD   = "2026-12-01";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -766,6 +768,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.23.1","1 Dec","Export menu on a job no longer gets cut off at the edge of the card"],
   ["2.23.0","1 Dec","Storage page next to Jobs: stored bikes with reg no, photos, monthly fee, invoice-due reminders and a private customer link"],
   ["2.23.0","1 Dec","QuickBooks Online link: Send to QuickBooks on finished jobs, connect under Export → QuickBooks Online, parts list from QuickBooks"],
   ["2.22.1","1 Dec","Booking form wording: \u201cSo the workshop can WhatsApp your booking status.\u201d"],
@@ -3548,6 +3551,17 @@ function addItem(id){
 }
 
 document.addEventListener('click', e => { document.querySelectorAll('details.xmenu[open]').forEach(d => { if(!d.contains(e.target)) d.removeAttribute('open'); }); });
+// Export menu: place it on the screen (not inside the card, which hides anything past its edge), fully visible,
+// above the button if there's room, otherwise below. Scrolling closes it.
+document.addEventListener('toggle', e => {
+  const d = e.target; if(!d.matches?.('details.xmenu') || !d.open) return;
+  const l = d.querySelector('.xlist'), r = d.querySelector('summary').getBoundingClientRect();
+  Object.assign(l.style, {position:'fixed', bottom:'auto', left:'0px', top:'0px', maxHeight:`${innerHeight - 16}px`, overflowY:'auto'});
+  const w = l.offsetWidth, h = l.offsetHeight;
+  l.style.left = `${Math.max(8, Math.min(r.left, innerWidth - w - 8))}px`;
+  l.style.top = `${r.top - h - 6 >= 8 ? r.top - h - 6 : Math.max(8, Math.min(r.bottom + 6, innerHeight - h - 8))}px`;
+}, true);
+addEventListener('scroll', () => document.querySelectorAll('details.xmenu[open]').forEach(d => d.removeAttribute('open')), {passive:true});
 app.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if(!b || b.tagName==='SELECT' || b.type==='checkbox') return;
   if(b.dataset.act === 'full' && (e.target.closest('select, a, input') || getSelection()?.toString())) return;  // header tap: not on the status menu or while selecting text
