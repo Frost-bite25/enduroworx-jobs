@@ -5,7 +5,9 @@
 //  GET  /m/<key>   serves the file to anyone with the link (keys are long and random). Supports Range for video.
 //  Cron (wrangler.toml [triggers]): 23:30 and 01:30 SA time, starts the nightly backup in the
 //        enduroworx-backups repo (needs the secret GH_BACKUP_TOKEN: fine-grained, that repo only, Actions read & write).
+//  /qb/...  QuickBooks Online link: see src/qb.js
 // Clean-up is done by R2 lifecycle rules (worker/lifecycle.json): img/ 2 years, vid/ 3 months, bin/ 30 days.
+import {handleQb, nightlyItemSync} from './qb.js';
 const JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const VIDEO = new Set(['mp4','mov','m4v','webm']);
 const KEY_RE = /^(jobs|img|vid)\/[A-Za-z0-9_-]+\/[a-z0-9]+-[a-z0-9]+\.[a-z0-9]+$/;
@@ -16,6 +18,7 @@ let jwksCache = null;
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(startNightlyBackup(env));
+    ctx.waitUntil(nightlyItemSync(env));
   },
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -25,6 +28,7 @@ export default {
       if (req.method === 'POST' && url.pathname === '/upload') return await upload(req, env, url, cors);
       if (req.method === 'POST' && url.pathname === '/bin') return await bin(req, env, cors);
       if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname.startsWith('/m/')) return await serve(req, env, url);
+      if (url.pathname.startsWith('/qb/')) return await handleQb(req, env, url, cors, () => verifyStaff(req, env));
       if (url.pathname === '/') return new Response('EnduroWorx media', {headers: cors});
       return json({error: 'Not found'}, 404, cors);
     } catch (e) {
@@ -123,7 +127,7 @@ async function verifyStaff(req, env) {
   const staff = (env.STAFF || '').split(',').map(s => s.trim());
   const email = p.email_verified === true ? String(p.email || '').toLowerCase() : '';
   const phone = p.phone_number || '';
-  if (!(email && staff.includes(email)) && !(phone && staff.includes(phone))) throw fail('Only staff can add photos', 403);
+  if (!(email && staff.includes(email)) && !(phone && staff.includes(phone))) throw fail('Staff only', 403);
   return email || phone;
 }
 async function publicKey(kid, env) {

@@ -19,3 +19,21 @@ jobs:
           command: |
             deploy
             r2 bucket lifecycle set enduroworx-media --file lifecycle.json --force
+      # QuickBooks keys: copied from the GitHub repo secrets into the Worker. Any that aren't set yet are skipped.
+      - name: QuickBooks keys
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          QB_CLIENT_ID_DEV: ${{ secrets.QB_CLIENT_ID_DEV }}
+          QB_CLIENT_SECRET_DEV: ${{ secrets.QB_CLIENT_SECRET_DEV }}
+          QB_CLIENT_ID_PROD: ${{ secrets.QB_CLIENT_ID_PROD }}
+          QB_CLIENT_SECRET_PROD: ${{ secrets.QB_CLIENT_SECRET_PROD }}
+        run: |
+          for name in QB_CLIENT_ID_DEV QB_CLIENT_SECRET_DEV QB_CLIENT_ID_PROD QB_CLIENT_SECRET_PROD; do
+            if [ -n "${!name}" ]; then
+              printf '%s' "${!name}" | npx --yes wrangler@4 secret put "$name" > /dev/null && echo "$name set"
+            else
+              echo "$name not in GitHub secrets yet, skipped"
+            fi
+          done
