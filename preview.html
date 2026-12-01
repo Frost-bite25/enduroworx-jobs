@@ -616,6 +616,29 @@
   .job details.parts:not([open]){display:inline-block;width:auto;margin:12px 6px 0 0!important}
   .job details.parts:not([open]) summary{padding:6px 11px;font-size:13px;border-radius:999px}
   .job details.parts:not([open]) summary::after{display:none}
+  /* Notes and Photos stand out: own colour, tinted fill, firmer outline */
+  details.notesp{--pc:#f5b942} details.mediap{--pc:#4f8cff}
+  details.notesp, details.mediap{border:1.5px solid color-mix(in srgb,var(--pc) 60%,var(--line));box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  details.notesp > summary, details.mediap > summary{background:color-mix(in srgb,var(--pc) 16%,var(--panel2));font-weight:700;border-radius:8.5px;transition:background .15s}
+  details.notesp[open] > summary, details.mediap[open] > summary{border-radius:8.5px 8.5px 0 0;border-bottom:1px solid color-mix(in srgb,var(--pc) 35%,var(--line))}
+  details.notesp > summary:hover, details.mediap > summary:hover{background:color-mix(in srgb,var(--pc) 28%,var(--panel2))}
+  details.notesp .psum b, details.mediap .psum b{color:color-mix(in srgb,var(--pc) 75%,var(--text))}
+  .job details.notesp:not([open]), .job details.mediap:not([open]){border-radius:999px}
+  .job details.notesp:not([open]) > summary, .job details.mediap:not([open]) > summary{border-radius:999px;padding:7px 13px}
+  html.light details.notesp{--pc:#d48a00} html.light details.mediap{--pc:#1f5fd6}
+  html.light details.notesp, html.light details.mediap{box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  html.light details.notesp > summary, html.light details.mediap > summary{background:color-mix(in srgb,var(--pc) 12%,#fff)}
+  html.light details.notesp > summary:hover, html.light details.mediap > summary:hover{background:color-mix(in srgb,var(--pc) 22%,#fff)}
+  /* the other sections (Parts & labour, Tasks, Invoices): same definition, neutral colour */
+  details.parts:not(.notesp):not(.mediap){border:1.5px solid color-mix(in srgb,var(--text) 26%,var(--line));box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  details.parts:not(.notesp):not(.mediap) > summary{background:var(--panel2);font-weight:700;border-radius:8.5px;transition:background .15s}
+  details.parts:not(.notesp):not(.mediap)[open] > summary{border-radius:8.5px 8.5px 0 0;border-bottom:1px solid var(--line)}
+  details.parts:not(.notesp):not(.mediap) > summary:hover{background:color-mix(in srgb,var(--text) 9%,var(--panel2))}
+  .job details.parts:not(.notesp):not(.mediap):not([open]){border-radius:999px}
+  .job details.parts:not(.notesp):not(.mediap):not([open]) > summary{border-radius:999px;padding:7px 13px}
+  html.light details.parts:not(.notesp):not(.mediap){border-color:color-mix(in srgb,var(--text) 22%,var(--line));box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  html.light details.parts:not(.notesp):not(.mediap) > summary{background:#f3f4f6}
+  html.light details.parts:not(.notesp):not(.mediap) > summary:hover{background:#e8eaee}
   @media (max-width:759px){ .job .jhead{margin:0 -18px;padding:14px 18px 12px} }
 html.ro :is(.job,dialog) :is([data-act=add-item],[data-act=add-note],[data-act=add-part],[data-act=collected],[data-act=ready],[data-act=invoiced],[data-act=reopen],[data-act=del-item],[data-act=del-job],[data-act=del-note],[data-act=del-part],[data-act=edit-job],[data-act=edit-cost],[data-act=notify],[data-act=accounts]),
 html.ro [data-act=new-job], html.ro .job select.stsel, html.ro .job input[type=checkbox], html.ro .job .addrow :is(input,button){opacity:.45;cursor:not-allowed}
@@ -749,7 +772,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.23.10";
+const APP_VERSION = "2.23.11";
 const APP_BUILD   = "2026-12-01";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -816,6 +839,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.23.11","1 Dec","Card sections stand out more: Notes (amber) and Photos (blue) in their own colour; Parts & labour, Tasks and Invoices with a firmer outline and fill"],
   ["2.23.10","1 Dec","Stored-bike card on phones: invoice buttons in a 2 × 2 grid, Tasks heading no longer squashed"],
   ["2.23.9","1 Dec","Light/dark toggle lined up with the buttons at the top right"],
   ["2.23.8","1 Dec","Update products button at the top right, showing when the QuickBooks list was last updated"],
