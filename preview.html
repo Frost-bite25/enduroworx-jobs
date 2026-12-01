@@ -85,7 +85,7 @@
   .tnew{display:inline-block;margin-top:.6vw;font-size:.85vw;font-weight:800;letter-spacing:.05em;background:#f5c542;color:#2a1d00;border-radius:.3vw;padding:.15vw .5vw}
   ul.titems li.tnewitem{color:#ffd77a;font-weight:600}
   details.parts{margin-top:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
-  details.parts summary{cursor:pointer;list-style:none;padding:10px 12px;font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center}
+  details.parts summary{cursor:pointer;list-style:none;padding:10px 12px;font-size:14px;font-weight:600;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center}
   details.parts summary::-webkit-details-marker{display:none}
   details.parts summary::after{content:'▾';margin-left:auto;color:var(--muted);transition:transform .2s}
   details.parts[open] summary::after{transform:rotate(180deg)}
@@ -710,7 +710,7 @@ html.light .regplate{border-color:#333}
 .stodue{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#2a1212;border:1px solid #6b2a2a;color:#ffc2c2;border-radius:10px;padding:8px 10px 8px 12px;margin-top:10px;font-size:14px}
 .stodue .dtxt{flex:1 1 200px} .stodue .dtxt small{display:block;color:#e8a0a0;font-size:12px;margin-top:2px}
 .stodue .btns{display:flex;gap:6px;flex-wrap:wrap}
-@media (max-width:759px){ .stodue .btns{width:100%;flex-wrap:nowrap} .stodue .btns .btn{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:7px 4px;white-space:nowrap;font-size:13px} }
+@media (max-width:759px){ .stodue .btns{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px} .stodue .btns .btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:8px 4px;white-space:nowrap;font-size:13px;min-width:0} }
 html.light .stodue{background:#fdecec;border-color:#f0b4b4;color:#8a1c1c} html.light .stodue .dtxt small{color:#a24040}
 .stoinfo{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:14px;margin:12px 0 0}
 .stoinfo dt{color:var(--muted)} .stoinfo dd{margin:0;min-width:0;overflow-wrap:anywhere}
@@ -749,7 +749,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.23.9";
+const APP_VERSION = "2.23.10";
 const APP_BUILD   = "2026-12-01";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -816,6 +816,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.23.10","1 Dec","Stored-bike card on phones: invoice buttons in a 2 × 2 grid, Tasks heading no longer squashed"],
   ["2.23.9","1 Dec","Light/dark toggle lined up with the buttons at the top right"],
   ["2.23.8","1 Dec","Update products button at the top right, showing when the QuickBooks list was last updated"],
   ["2.23.7","1 Dec","Customers list lines up; History button on the right of each card’s buttons; cards no longer jump columns while you work; page tabs fit narrow phones"],
@@ -2616,7 +2617,7 @@ function stoTasksPanel(s){
     </li>`;
   const ex = stoExtrasTotal(s);
   return `<details class="parts taskp" data-id="${s.id}" ${open ? 'open' : ''}>
-    <summary>🔧 Tasks <span class="psum">${[todo && `<b>${todo}</b> to do`, ts.length - todo && `${ts.length - todo} done`, staff && ex && `extras ${money(ex)} for the next invoice`].filter(Boolean).join(' · ')}</span></summary>
+    <summary><span style="white-space:nowrap">🔧 Tasks</span> <span class="psum">${[todo && `<b>${todo}</b> to do`, ts.length - todo && `${ts.length - todo} done`, staff && ex && `${money(ex)} extras due`].filter(Boolean).join(' · ')}</span></summary>
     ${ts.length ? `<ul class="items">${ts.map(row).join('')}</ul>` : ''}
     ${staff ? `<div class="addrow">
       <input class="t" data-draft="st:${s.id}" placeholder="Add a task (e.g. Charge battery)…" value="${esc(state.drafts['st:' + s.id] || '')}" enterkeyhint="done">
