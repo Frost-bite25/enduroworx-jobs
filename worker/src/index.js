@@ -3,6 +3,7 @@
 //        body = the file. Returns {key, url}.
 //  POST /bin  {keys:[...]}  (staff only) moves files to bin/, where they're removed for good after 30 days
 //  GET  /m/<key>   serves the file to anyone with the link (keys are long and random). Supports Range for video.
+//        Also serves invoice PDFs (inv/<36 hex>/<invoice no>.pdf, made by POST /qb/pdf).
 //  Cron (wrangler.toml [triggers]): 23:30 and 01:30 SA time, starts the nightly backup in the
 //        enduroworx-backups repo (needs the secret GH_BACKUP_TOKEN: fine-grained, that repo only, Actions read & write).
 //  /qb/...  QuickBooks Online link: see src/qb.js
@@ -11,6 +12,7 @@ import {handleQb, nightlyItemSync} from './qb.js';
 const JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const VIDEO = new Set(['mp4','mov','m4v','webm']);
 const KEY_RE = /^(jobs|img|vid)\/[A-Za-z0-9_-]+\/[a-z0-9]+-[a-z0-9]+\.[a-z0-9]+$/;
+const INV_RE = /^inv\/[a-f0-9]{36}\/[A-Za-z0-9-]{1,24}\.pdf$/;
 const TYPES = {jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp', heic:'image/heic',
                mp4:'video/mp4', mov:'video/quicktime', m4v:'video/x-m4v', webm:'video/webm'};
 let jwksCache = null;
@@ -86,7 +88,7 @@ async function bin(req, env, cors) {
 
 async function serve(req, env, url) {
   const key = decodeURIComponent(url.pathname.slice(3));
-  if (!KEY_RE.test(key)) return new Response('Not found', {status: 404});
+  if (!KEY_RE.test(key) && !INV_RE.test(key)) return new Response('Not found', {status: 404});
   const range = req.headers.get('Range');
   const obj = await env.MEDIA.get(key, range ? {range: req.headers} : {});
   if (!obj) return new Response('Not found', {status: 404});

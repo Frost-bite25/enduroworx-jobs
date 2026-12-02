@@ -170,6 +170,15 @@
   .jfoot .jbreak{flex-basis:100%;height:0;margin-bottom:-8px}
   .jfoot .xmenu.more{margin-left:auto;display:flex}
   .jfoot{container-type:inline-size;container-name:jfoot}
+  .job > .jfoot{flex-wrap:nowrap} .job > .jfoot > *{flex-shrink:0}
+  .job > .jfoot > .wa{flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .job > .jfoot > .wa .wan{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .job > .jfoot > .wa{min-width:36px;justify-content:center}
+  @container jfoot (max-width: 330px){ .job .jfoot .btn.small, .job .jfoot summary.btn.small{padding-left:7px;padding-right:7px} }
+  @media (max-width:500px){ .job > .jfoot{column-gap:5px} }
+  @media (max-width:350px){ .job > .jfoot{flex-wrap:wrap} }
+  /* a full row (WhatsApp + 4 buttons) on a narrow card: WhatsApp shows just its icon rather than a cut-off name */
+  @container jfoot (max-width: 430px){ .jfoot .wa:has(~ * ~ * ~ * ~ *) .wan{display:none} }
   .jfoot .shl{display:none}
   @container jfoot (max-width: 560px){
     .jfoot .lgl{display:none} .jfoot .shl{display:inline}
@@ -334,6 +343,7 @@
   #askdlg .askdet{margin:0 0 10px;font-size:14.5px;line-height:1.5;color:var(--muted);white-space:pre-line}
   #askdlg .askin{width:100%;box-sizing:border-box;margin:6px 0 10px;font-size:17px}
   #askdlg .askbtns{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;padding:10px 20px 18px}
+  #askdlg .askbtns.three{flex-direction:column-reverse;align-items:stretch} #askdlg .askbtns.three .btn{justify-content:center;margin:0}
   #askdlg .askbtns .btn{min-height:42px;padding:9px 18px;font-size:15px;font-weight:600;border-radius:10px}
   #askdlg .dangerbtn{background:#d33;border-color:#d33;color:#fff}
   html.light #askdlg{box-shadow:0 28px 80px rgba(0,0,0,.25)}
@@ -659,6 +669,7 @@
   .job details.parts:not([open]){display:inline-block;width:auto;margin:12px 6px 0 0!important}
   .job details.parts:not([open]) summary{padding:6px 11px;font-size:13px;border-radius:999px}
   .job details.parts:not([open]) summary::after{display:none}
+  .job details.parts:not(.notesp):not(.mediap):not([open]){display:block;width:fit-content;max-width:100%;margin-right:0!important}
   /* Notes and Photos stand out: own colour, tinted fill, firmer outline */
   details.notesp{--pc:#f5b942} details.mediap{--pc:#4f8cff}
   details.notesp, details.mediap{border:1.5px solid color-mix(in srgb,var(--pc) 60%,var(--line));box-shadow:0 1px 3px rgba(0,0,0,.3)}
@@ -815,7 +826,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.23.17";
+const APP_VERSION = "2.23.20";
 const APP_BUILD   = "2026-12-01";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -882,6 +893,9 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.23.20","2 Dec","Invoices for customers: QuickBooks PDF link on their job card and storage invoices, sent with the WhatsApp message after invoicing; Export → 📄 Invoice PDF / 📲 Send invoice"],
+  ["2.23.19","2 Dec","✓ Invoice now sends the invoice to QuickBooks and marks it invoiced in one step (jobs and storage); new status “Invoiced, collected”"],
+  ["2.23.18","2 Dec","Parts & labour always on its own row with Notes and Photos below it; card buttons stay on one row; pop-up says where a job went when its status moves it to another tab"],
   ["2.23.17","2 Dec","Filters are now one Filter ▾ menu on Jobs, To invoice, Storage, Customers and Activity; the Bin moved to the Activity page"],
   ["2.23.16","2 Dec","Nicer pop-up boxes: Enduroworx logo, headline and explanation, bigger buttons"],
   ["2.23.15","2 Dec","Parts & labour now sits above Notes and Photos on each job card"],
@@ -963,7 +977,7 @@ const STATUSES = {
   ready:         {label:"Ready for collection"},
   collected:     {label:"Collected"},
   awaiting:      {label:"Invoiced, awaiting collection"},   // invoiced while the bike is still at the workshop
-  invoiced:      {label:"Invoiced"},
+  invoiced:      {label:"Invoiced, collected"},              // invoiced and the bike has gone: done
 };
 const OPEN_STATUSES = ['booked','in_progress','waiting_parts','ready','awaiting'];   // the bike is (or will be) at the workshop
 // Work is finished but Erik hasn't invoiced it yet
@@ -1052,7 +1066,7 @@ function toast(msg, kind){
   setTimeout(() => t.remove(), kind === 'err' ? 6000 : 3500);
 }
 // In-app replacements for the browser's plain confirm / prompt / alert boxes (same answers: true/false, text/null)
-function askBox({msg, value, input, ok = 'OK', danger = false, noCancel = false, numeric = false}){
+function askBox({msg, value, input, ok = 'OK', no = 'Cancel', alt = '', danger = false, noCancel = false, numeric = false}){
   return new Promise(resolve => {
     let d = document.getElementById('askdlg');
     if(!d){ d = Object.assign(document.createElement('dialog'), {id: 'askdlg'}); document.body.appendChild(d); }
@@ -1066,7 +1080,7 @@ function askBox({msg, value, input, ok = 'OK', danger = false, noCancel = false,
         <p class="askmsg"></p>${detail ? '<p class="askdet"></p>' : ''}
         ${input ? `<input class="in askin" ${numeric ? 'inputmode="decimal"' : ''} autocomplete="off">` : ''}
       </div>
-      <div class="askbtns">${noCancel ? '' : '<button class="btn" value="no" type="submit">Cancel</button>'}
+      <div class="askbtns${alt ? ' three' : ''}">${noCancel ? '' : `<button class="btn" value="no" type="submit">${esc(no)}</button>`}${alt ? `<button class="btn" value="alt" type="submit">${esc(alt)}</button>` : ''}
         <button class="btn ${danger ? 'dangerbtn' : 'primary'}" value="yes" type="submit"></button></div></form>`;
     d.querySelector('.askmsg').textContent = head;
     if(detail) d.querySelector('.askdet').textContent = detail;
@@ -1074,7 +1088,7 @@ function askBox({msg, value, input, ok = 'OK', danger = false, noCancel = false,
     const inp = d.querySelector('.askin'); if(inp){ inp.value = value ?? ''; inp.onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); d.close('yes'); } }; }
     let done = false;
     const finish = v => { if(done) return; done = true; resolve(v); };
-    d.onclose = () => finish(d.returnValue === 'yes' ? (input ? inp.value : true) : (input ? null : noCancel));
+    d.onclose = () => finish(d.returnValue === 'yes' ? (input ? inp.value : true) : d.returnValue === 'alt' ? 'alt' : (input ? null : noCancel));
     d.oncancel = () => { d.returnValue = 'no'; };
     d.returnValue = '';
     d.showModal();
@@ -1563,6 +1577,20 @@ const newReqs = job => itemsOf(job).filter(isNewReq);
 // ---- Full-size job view (⤢): the same card maximised over the board, in two columns with every section open.
 // Cards on the board stay as they were (sections closed unless opened there).
 function openFull(id){ state.full = id; if(state.staff) watchJobLog(id); render(); }
+// When a status change takes a job off the tab staff are looking at, say where it went (and offer to go there)
+const TAB_NAME = {open:'Open', toinvoice:'To invoice', closed:'Completed'};
+const tabOfStatus = st => WORK_STATUSES.includes(st) ? 'open' : [...TO_INVOICE, 'awaiting'].includes(st) ? 'toinvoice' : st === 'invoiced' ? 'closed' : '';
+function movedTab(prev, st){
+  if(!state.staff || state.page !== 'jobs') return '';
+  const to = tabOfStatus(st);
+  return to && to !== tabOfStatus(prev) && to !== state.tab ? to : '';
+}
+async function jobMovedPopup(job, st, to){
+  const who = job.customer ? `${firstName(job.customer)}'s job` : 'This job';
+  const go = await askBox({msg:`${who} has moved to ${TAB_NAME[to]}\n\n${job.bike || 'The bike'} is now “${STATUSES[st]?.label || st}”, so it's no longer on the ${TAB_NAME[state.tab] || 'current'} list.${to === 'toinvoice' ? ' It waits on To invoice until it has been invoiced and collected.' : ''}`,
+    ok:`Go to ${TAB_NAME[to]}`, no:'Stay here'});
+  if(go){ state.full = null; state.tab = to; state.jobStatus = 'all'; state.invStatus = 'all'; render(); scrollTo({top:0, behavior:'smooth'}); }
+}
 function closeFull(){ if(!state.full) return; state.full = null; render(); }
 function fullJob(job){
   const id = job.id, sets = [state.notesOpen, state.mediaOpen, state.partsOpen, state.histOpen], had = sets.map(x => x.has(id));
@@ -1650,10 +1678,12 @@ function jobCard(job){
       ${staff
         ? (phoneForJob(job) ? `<button class="btn small wa" data-act="notify" data-id="${id}" title="WhatsApp ${esc(firstName(job.customer))}">${WA_ICON} <span class="lgl">WhatsApp </span><span class="wan">${esc(firstName(job.customer))}</span></button>` : '')
         : (WORKSHOP_WHATSAPP ? `<a class="btn small wa" href="${esc(waToWorkshop(job))}" target="_blank" rel="noopener">${WA_ICON} WhatsApp Erik</a>` : '')}
-      ${staff && TO_INVOICE.includes(job.status) ? `<details class="xmenu">
+      ${staff && (TO_INVOICE.includes(job.status) || qbSentOf(job)) ? `<details class="xmenu">
           <summary class="btn small acc">${job.sentToAccountsAt || job.qbExportedAt || qbSentOf(job) ? '✓ ' : ''}Export<span class="lgl"> ▾</span></summary>
           <div class="xlist">
-            ${qbSentOf(job) ? `<button data-act="xport" data-k="qbopen" data-id="${id}">📗 Open in QuickBooks</button>`
+            ${qbSentOf(job) ? `<button data-act="xport" data-k="qbpdf" data-id="${id}">📄 Invoice PDF</button>
+                               ${phoneForJob(job) || jobEmail(job) ? `<button data-act="xport" data-k="qbwa" data-id="${id}">📲 Send invoice to ${esc(firstName(job.customer))}</button>` : ''}
+                               <button data-act="xport" data-k="qbopen" data-id="${id}">📗 Open in QuickBooks</button>`
                             : `<button data-act="xport" data-k="qbsend" data-id="${id}">📗 Send to QuickBooks</button>`}
             <button data-act="xport" data-k="email" data-id="${id}">✉️ Email to accounts</button>
             <button data-act="xport" data-k="qb" data-id="${id}">⬇ QuickBooks CSV</button>
@@ -1662,11 +1692,12 @@ function jobCard(job){
             ${navigator.share ? `<button data-act="xport" data-k="share" data-id="${id}">📤 Share…</button>` : ''}
             <button data-act="accounts" data-id="${id}">🔍 Preview &amp; options…</button>
           </div></details>` : ''}
-      ${staff && TO_INVOICE.includes(job.status) ? `<button class="btn small inv" data-act="invoiced" data-id="${id}" title="Mark invoiced"><span class="lgl">✓ Mark invoiced</span><span class="shl">✓ Invoice</span></button>` : ''}
+      ${staff && TO_INVOICE.includes(job.status) ? `<button class="btn small inv" data-act="invoiced" data-id="${id}" title="Send the invoice to QuickBooks and mark the job invoiced"><span class="lgl">✓ Invoice → QuickBooks</span><span class="shl">✓ Invoice</span></button>` : ''}
       ${staff ? (!isOpen(job)
         ? `<button class="btn small ghost" data-act="reopen" data-id="${id}">Reopen</button>
            ${job.status==='invoiced'?`<button class="btn small ghost danger" data-act="del-job" data-id="${id}">Delete</button>`:''}`
         : `<button class="btn small ghost" data-act="collected" data-id="${id}" title="Mark collected"><span class="lgl">✓ Mark collected</span><span class="shl">✓ Collect</span></button>`) : ''}
+      ${!staff && qbPdfOf(job) ? `<a class="btn small" href="${esc(qbPdfOf(job))}" target="_blank" rel="noopener">📄 Invoice<span class="lgl"> ${esc(qbSentOf(job)?.qbInvoiceNo || '')}</span></a>` : ''}
       ${moreMenu(job, [
         `<button data-act="edit-job" data-id="${id}">✏️ Edit</button>`,
         `<button data-act="copy-job-link" data-id="${id}">🔗 Copy link</button>`,
@@ -2173,7 +2204,7 @@ function readOnly(b){
 }
 const RO_ACTS = new Set(['bin-restore','bin-erase','accounts','add','add-item','add-labour','add-note','add-part','collected','cust-book','del-item','del-job','del-note','del-part',
   'edit-cost','edit-job','edit-text','invoiced','new-job','notify','ready','reopen','remove','save-profile','seen-all','part-name','part-price','part-qty',
-  'sto-new','sto-edit','sto-acc','sto-remind','sto-inv','sto-uninv','sto-out','sto-back','sto-del','sto-seen','sto-plan','sto-cust-new','sto-tadd','sto-tprice','sto-tdel','sto-tick','sto-qb']);
+  'sto-new','sto-edit','sto-acc','sto-remind','sto-inv','sto-uninv','sto-out','sto-back','sto-del','sto-seen','sto-plan','sto-cust-new','sto-tadd','sto-tprice','sto-tdel','sto-tick','sto-qb','sto-invoice','sto-pdf','sto-sendinv']);
 if(IS_PREVIEW && PREVIEW_READ_ONLY){
   document.documentElement.classList.add('ro');
   const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); toast(RO_MSG); };
@@ -2457,6 +2488,7 @@ function waMessageFor(job){
   const total = s.invoice ? `\nTotal: ${money(s.invoice)}${s.labourTotal && s.partsTotal ? ` (labour ${money(s.labourTotal)} + parts ${money(s.partsTotal)})` : ''}`
     : s.est ? `\nEstimated total: ${money(s.est)}` : '';
   const sign = `\n– Enduroworx Plettenberg Bay`, track = `${jobNoOf(job) ? `\nJob no: ${jobNoOf(job)}` : ''}\nFollow your bike here: ${jobUrl(job.id)}`;
+  const pdf = qbPdfOf(job), inv = pdf ? `\nYour invoice ${qbSentOf(job)?.qbInvoiceNo || ''}: ${pdf}` : '';
   switch(job.status){
     case 'ready':
       return `${hi}, ${bike} is ready for collection 🏍️${done.length ? `\nWork done: ${done.join(', ')}.` : ''}${s.parts.length ? `\nParts used: ${s.parts.map(p => `${(+p.qty||1) > 1 ? (+p.qty)+'× ' : ''}${p.name}`).join(', ')}.` : ''}${total}${track}${sign}`;
@@ -2465,9 +2497,11 @@ function waMessageFor(job){
     case 'in_progress':
       return `${hi}, we've started on ${bike}. ${s.done} of ${s.total} jobs done so far.${total}${track}${sign}`;
     case 'awaiting':
-      return `${hi}, your invoice for ${bike} is on its way, and the bike is ready to collect.${total}${track}${sign}`;
+      return pdf ? `${hi}, here's your invoice for ${bike}. The bike is ready to collect.${total}${inv}${track}${sign}`
+        : `${hi}, your invoice for ${bike} is on its way, and the bike is ready to collect.${total}${track}${sign}`;
     case 'invoiced':
-      return `${hi}, your invoice for ${bike} is on its way.${total} Thanks for riding with us! 🏍️${sign}`;
+      return pdf ? `${hi}, here's your invoice for ${bike}.${total}${inv}\nThanks for riding with us! 🏍️${sign}`
+        : `${hi}, your invoice for ${bike} is on its way.${total} Thanks for riding with us! 🏍️${sign}`;
     case 'collected':
       return `${hi}, thanks for bringing ${bike} to Enduroworx. Enjoy the ride! 🏍️${sign}`;
     default:
@@ -2645,7 +2679,7 @@ function renderBoard(){
       ${state.staff ? viewToggle('jobs') : ''}
       <button class="btn primary" data-act="new-job">${state.staff?'+ New job':'+ Book my bike in'}</button>
     </div>
-    ${state.tab === 'toinvoice' && toInvoice.length ? `<div class="invbar">⚠️ ${toInvoice.length} finished job${toInvoice.length===1?'':'s'} not invoiced yet. Tap <b>Send to accounts</b> to pass a job on, then <b>Mark invoiced</b> once the invoice has gone out.
+    ${state.tab === 'toinvoice' && toInvoice.length ? `<div class="invbar">⚠️ ${toInvoice.length} finished job${toInvoice.length===1?'':'s'} not invoiced yet. Tap <b>✓ Invoice</b> on a job to send its invoice to QuickBooks and mark it invoiced.
       <button class="btn small qbbtn" data-act="qbo">📗 QuickBooks</button> <button class="btn small qbbtn" data-act="qb-csv">⬇ QuickBooks CSV</button></div>` : ''}
     ${!state.loaded ? `<div class="empty">Loading…</div>`
       : state.tab === 'bin' ? binView(binned)
@@ -2773,11 +2807,9 @@ function stoCard(s){
     ${due.map((p, i) => `<div class="stodue"><div class="dtxt">⚠ <b>Invoice due</b> · ${esc(monthLabel(p.from))}
         <small>${esc(perLabel(p))} · ${money(s.fee || 0)}${i === 0 && stoExtrasTotal(s) ? ` + extras ${money(stoExtrasTotal(s))}` : ''}${stamp(s.sent?.[p.key], 'sent to accounts')}${stamp(s.reminded?.[p.key], 'customer reminded')}</small></div>
       <div class="btns">
-        ${stoQbOf(s, p.key) ? `<button class="btn small" data-act="sto-qbopen" data-id="${id}" data-p="${p.key}">📗 Open in QuickBooks</button>`
-          : `<button class="btn small" data-act="sto-qb" data-id="${id}" data-p="${p.key}" title="Create this month's invoice in QuickBooks">📗 QuickBooks</button>`}
         <button class="btn small" data-act="sto-acc" data-id="${id}" data-p="${p.key}" title="Email the invoice details to accounts">✉️ Accounts</button>
         ${ph ? `<button class="btn small wa" data-act="sto-remind" data-id="${id}" data-p="${p.key}" title="Remind the customer">${WA_ICON} Remind</button>` : ''}
-        <button class="btn small inv" data-act="sto-inv" data-id="${id}" data-p="${p.key}">Mark invoiced</button>
+        <button class="btn small inv" data-act="sto-invoice" data-id="${id}" data-p="${p.key}" title="Send this month's invoice to QuickBooks and mark it invoiced">✓ Invoice</button>
       </div>${stoQbLine(s, p.key)}</div>`).join('')}
     ${(s.vin || s.odo || s.bay || s.keys !== undefined) ? `<dl class="stoinfo">
       ${s.bay ? `<dt>Bay</dt><dd>${esc(s.bay)}</dd>` : ''}
@@ -2813,7 +2845,9 @@ function invoicePanel(s){
       ${ps.map(p => { const b = billedOf(s, p.key);
         return row(p.from, perLabel(p), b ? b.amount : s.fee, b ? `<span class="st ok">✓ Invoiced</span>` : `<span class="st due">${staff ? 'Due' : 'To be invoiced'}</span>`)
           + (staff && b ? `<span class="by">Marked invoiced ${esc(fmtStamp(b.t))}${b.by ? ` by ${esc(b.by)}` : ''} <button class="linkbtn tiny" data-act="sto-uninv" data-id="${s.id}" data-p="${p.key}">Undo</button></span>` : '')
-          + (staff && stoQbOf(s, p.key) ? `<span class="by">📗 QuickBooks ${esc(stoQbOf(s, p.key).no)}${stoQbOf(s, p.key).link ? ` · <a href="${esc(stoQbOf(s, p.key).link)}" target="_blank" rel="noopener">Open ↗</a>` : ''}</span>` : '')
+          + (staff && stoQbOf(s, p.key) ? `<span class="by">📗 QuickBooks ${esc(stoQbOf(s, p.key).no)}${stoQbOf(s, p.key).link ? ` · <a href="${esc(stoQbOf(s, p.key).link)}" target="_blank" rel="noopener">Open ↗</a>` : ''}
+              · <button class="linkbtn tiny" data-act="sto-pdf" data-id="${s.id}" data-p="${p.key}">📄 PDF</button>${jobCell(s) || jobEmail(s) ? ` · <button class="linkbtn tiny" data-act="sto-sendinv" data-id="${s.id}" data-p="${p.key}">📲 Send</button>` : ''}</span>` : '')
+          + (!staff && stoQbOf(s, p.key)?.pdf ? `<span class="by"><a href="${esc(stoQbOf(s, p.key).pdf)}" target="_blank" rel="noopener">📄 View invoice ${esc(stoQbOf(s, p.key).no)}</a></span>` : '')
           + `</li>`; }).join('')}
     </ul></details>`;
 }
@@ -2826,30 +2860,80 @@ function stoQbLine(s, key){
   const q = stoQbOf(s, key); if(!q) return '';
   return `<div class="accsent">📗 In QuickBooks as invoice <b>${esc(q.no)}</b> · ${money(q.total)}${q.mode === 'sandbox' ? ' <span class="qbtest">TEST COMPANY</span>' : ''}${q.link ? ` · <a href="${esc(q.link)}" target="_blank" rel="noopener">Open ↗</a>` : ''}</div>`;
 }
-async function sendStoToQuickBooks(s, key){
+// Storage "✓ Invoice": send the month to QuickBooks and mark it invoiced; "Mark invoiced only" if QuickBooks can't be used
+async function invoiceStorage(s, key){
+  s = state.storage[s.id] || s;
+  const q = stoQbOf(s, key);
+  if(q){
+    if(await askBox({msg:`Mark ${monthLabel(key)} storage for ${s.customer || 'this bike'} as invoiced?\n\nIt’s already in QuickBooks as invoice ${q.no} (${money(q.total)}).`, ok:'Mark invoiced'})) stoMarkBilled(s, key, q.total, q.no);
+    return;
+  }
+  const c = await qbConn();
+  if(c.st) return sendStoToQuickBooks(s, key, c.st);
+  const r = await askBox({msg:`${c.why}\n\nSo the ${monthLabel(key)} storage invoice for ${s.customer || 'this bike'} can’t be sent from here. Connect QuickBooks, or mark it invoiced only if the invoice was made another way.`,
+    ok:'Connect QuickBooks', alt:'Mark invoiced only'});
+  if(r === true) openQbOnlineDialog();
+  else if(r === 'alt') stoMarkOnly(s, key);
+}
+async function stoMarkOnly(s, k){
+  const ex = stoExtras(s), exT = stoExtrasTotal(s);
+  const v = await askText(`Amount invoiced for ${monthLabel(k)} (${CURRENCY})${ex.length ? `\n\nStorage ${money(s.fee || 0)} + extras ${money(exT)}: ${ex.map(t => t.text).join(', ')}` : ''}`, (+s.fee || 0) + exT || '');
+  if(v != null) stoMarkBilled(s, k, parseCost(v));
+}
+// Send the customer the month's QuickBooks invoice (link to the PDF) on WhatsApp or by email
+function stoSendInvoice(s, key){
+  s = state.storage[s.id] || s;
+  const q = stoQbOf(s, key); if(!q?.pdf) return;
+  const text = `Hi ${firstName(s.customer)}, here's your invoice for storing your ${stoBike(s)}, ${monthLabel(key)}: ${money(q.total)}.`
+    + `\nYour invoice ${q.no}: ${q.pdf}\nYour bike: ${storeUrl(s.id)}\n– ${SHOP_NAME}`;
+  stoMsgDialog(s, `Send ${firstName(s.customer)} the invoice?`, `Storage invoice <b>${esc(q.no)}</b> for ${esc(monthLabel(key))} (${money(q.total)}).`,
+    text, `Invoice ${q.no} – storage ${monthLabel(key)}`);
+}
+async function stoPdf(s, key, open){
+  const q = stoQbOf(s, key); if(!q?.id) return '';
+  const w = open ? window.open('', '_blank') : null;
+  const r = await qbPdfFetch(q.id, q.no);
+  if(!r.url){ w?.close(); toast('Invoice PDF: ' + r.error); return ''; }
+  if(state.qbSent[`${s.id}:${key}`]) state.qbSent[`${s.id}:${key}`].pdf = r.url;
+  if(q.pdf !== r.url) await act(() => B().updateStorage(s.id, {[`qbInv.${key}.pdf`]: r.url}));
+  if(w) w.location.href = r.url;
+  return r.url;
+}
+function stoMarkBilled(s, k, amount, qbNo){
+  const ex = stoExtras(s), exT = stoExtrasTotal(s);
+  act(() => B().updateStorage(s.id, {[`billed.${k}`]:{amount, t:Date.now(), by:myName(), ...(qbNo ? {qb:qbNo} : {}), ...(ex.length ? {extras:exT} : {})},
+    ...Object.fromEntries(ex.map(t => [`tasks.${t.id}.billedIn`, k])), ...touch()}));
+}
+async function sendStoToQuickBooks(s, key, knownSt){
   s = state.storage[s.id] || s;
   const p = stoPeriods(s).find(x => x.key === key); if(!p) return;
   if(!(s.customer || '').trim()) return toast('Add the customer’s name to this bike first');
   if(!(+s.fee > 0)) return toast('Set the monthly storage fee first');
-  let st;
-  try{ st = await qbStatus(); }catch(e){ return toast('QuickBooks: ' + e.message); }
-  if(!st.connected){ toast('Connect QuickBooks first'); return openQbOnlineDialog(); }
-  if(IS_PREVIEW && st.mode !== 'sandbox') return toast('The preview only sends to the QuickBooks test company, never to the real books');
+  let st = knownSt;
+  if(!st){
+    try{ st = await qbStatus(); }catch(e){ return toast('QuickBooks: ' + e.message); }
+    if(!st.connected){ toast('Connect QuickBooks first'); return openQbOnlineDialog(); }
+    if(IS_PREVIEW && st.mode !== 'sandbox') return toast('The preview only sends to the QuickBooks test company, never to the real books');
+  }
   const ex = stoExtras(s), reg = s.reg ? ` · ${regOf(s)}` : '', no = stoQbNo(s, key);
   const lines = [{kind: 'storage', desc: `Storage ${perLabel(p)} · ${s.bike || 'bike'}${reg}`, qty: 1, rate: +s.fee},
     ...ex.map(t => ({kind: 'storage', desc: `Extra: ${t.text}`, qty: 1, rate: +t.price}))];
   const total = lines.reduce((a, l) => a + l.rate, 0);
   const where = st.mode === 'sandbox' ? `the QuickBooks TEST company (${st.company || 'sandbox'})` : `QuickBooks (${st.company || 'Erik’s books'})`;
-  if(!await askYes(`Create storage invoice ${no} for ${s.customer} (${money(total)}${ex.length ? `, incl. ${ex.length} extra${ex.length === 1 ? '' : 's'}` : ''}) in ${where}?`, {ok: 'Create invoice'})) return;
+  if(!await askBox({msg:`Invoice ${s.customer} ${money(total)} for ${monthLabel(p.from)} storage?\n\nThis creates invoice ${no}${ex.length ? ` (incl. ${ex.length} extra${ex.length === 1 ? '' : 's'})` : ''} in ${where} and marks the month invoiced.`, ok:'Send & mark invoiced'})) return;
   toast('Sending to QuickBooks…');
   try{
     const r = await qbCall('/invoice', {jobNo: no, bike: s.bike || '', dueDays: QB.dueDays,
       title: `Storage ${monthLabel(p.from)} · ${s.bike || 'bike'}${reg}`,
       note: `Storage for your ${stoBike(s)}, ${perLabel(p)}. Thank you for storing with Enduroworx!`,
       customer: {name: s.customer || '', email: jobEmail(s), cell: jobCell(s)}, lines});
-    const stamp = {id: r.id, no: r.docNumber, total: r.total, link: r.link, mode: st.mode, t: Date.now(), by: myName(), extras: ex.map(t => t.id)};
+    const pdf = await qbPdfFetch(r.id, r.docNumber);
+    const stamp = {id: r.id, no: r.docNumber, total: r.total, link: r.link, mode: st.mode, t: Date.now(), by: myName(), extras: ex.map(t => t.id), ...(pdf.url ? {pdf: pdf.url} : {})};
     state.qbSent[`${s.id}:${key}`] = stamp;
     await act(() => B().updateStorage(s.id, {[`qbInv.${key}`]: stamp, ...touch()}));
+    stoMarkBilled(state.storage[s.id] || s, key, r.total, r.docNumber);
+    if(pdf.url && (jobCell(s) || jobEmail(s))) setTimeout(() => stoSendInvoice(s, key), 150);
+    else if(!pdf.url) toast('Invoice made, but its PDF isn’t ready: tap 📄 PDF under Invoices to try again');
     render();
     if(r.warning) await tell(r.warning);
     else toast(`${r.already ? 'Already in' : 'Sent to'} QuickBooks: invoice ${r.docNumber} · ${money(r.total)}${r.customerCreated ? ' · new customer added' : ''}`);
@@ -2916,7 +3000,7 @@ function renderStorage(){
       <span class="spacer"></span>
       <button class="btn primary" data-act="sto-new">+ Store a bike</button>
     </div>
-    ${dueP.length ? `<div class="invbar">⚠️ ${dueP.length} storage invoice${dueP.length === 1 ? '' : 's'} due (${money(dueTotal)}). Tap <b>Accounts</b> to email the details, then <b>Mark invoiced</b> once the invoice has gone out.</div>` : ''}
+    ${dueP.length ? `<div class="invbar">⚠️ ${dueP.length} storage invoice${dueP.length === 1 ? '' : 's'} due (${money(dueTotal)}). Tap <b>✓ Invoice</b> to send it to QuickBooks and mark the month invoiced.</div>` : ''}
     ${state.stoErr ? `<div class="banner">Couldn’t load stored bikes: ${esc(state.stoErr)}</div>` : ''}
     ${!state.stoLoaded ? `<div class="empty">Loading…</div>`
       : list.length ? `<div class="stogrid">${list.map(stoCard).join('')}</div>`
@@ -3408,45 +3492,118 @@ async function qbCall(path, body){
 }
 // What this job's QuickBooks invoice is (saved on the job; state.qbSent shows it straight away)
 const qbSentOf = job => state.qbSent[job.id] || (job.qbInvoiceNo ? job : null);
+// Customer-facing copy of the QuickBooks invoice (PDF in Erik's invoice style), kept by the media Worker
+const qbPdfOf = job => qbSentOf(job)?.qbPdf || job.qbPdf || '';
+const jobNow = job => ({...(state.jobs[job.id] || job), ...(state.qbSent[job.id] || {})});
+async function qbPdfFetch(id, docNumber){
+  try{ return await qbCall('/pdf', {id, docNumber}); }catch(e){ console.warn('Invoice PDF', e); return {error: e.message}; }
+}
+// Gets the latest PDF from QuickBooks (same link as before, so a link already sent shows the update). open: show it.
+async function jobPdf(job, open){
+  const q = qbSentOf(jobNow(job)); if(!q?.qbInvoiceId) return '';
+  const w = open ? window.open('', '_blank') : null;
+  if(!open) toast('Getting the invoice PDF…');
+  const r = await qbPdfFetch(q.qbInvoiceId, q.qbInvoiceNo);
+  if(!r.url){ w?.close(); toast('Invoice PDF: ' + r.error); return ''; }
+  if(state.qbSent[job.id]) state.qbSent[job.id].qbPdf = r.url;
+  if((state.jobs[job.id] || job).qbPdf !== r.url) await act(() => B().updateJob(job.id, {qbPdf: r.url}));
+  if(w) w.location.href = r.url;
+  return r.url;
+}
 function qbSentLine(job){
   const q = qbSentOf(job); if(!q) return '';
   const now = stats(job).invoice, changed = Math.abs(now - (+q.qbTotal || 0)) > 0.004;
-  return `<div class="accsent">📗 In QuickBooks as invoice <b>${esc(q.qbInvoiceNo)}</b> · ${money(q.qbTotal)} · ${esc(fmtStamp(q.qbSentAt))}${q.qbSentBy ? ` by ${esc(q.qbSentBy)}` : ''}${q.qbMode === 'sandbox' ? ' <span class="qbtest">TEST COMPANY</span>' : ''}${q.qbLink ? ` · <a href="${esc(q.qbLink)}" target="_blank" rel="noopener">Open ↗</a>` : ''}</div>
-    ${changed ? `<div class="qbwarn">⚠️ Parts &amp; labour now total ${money(now)}. Update the invoice in QuickBooks to match.</div>` : ''}`;
+  return `<div class="accsent">📗 In QuickBooks as invoice <b>${esc(q.qbInvoiceNo)}</b> · ${money(q.qbTotal)} · ${esc(fmtStamp(q.qbSentAt))}${q.qbSentBy ? ` by ${esc(q.qbSentBy)}` : ''}${q.qbMode === 'sandbox' ? ' <span class="qbtest">TEST COMPANY</span>' : ''}${q.qbLink ? ` · <a href="${esc(q.qbLink)}" target="_blank" rel="noopener">Open ↗</a>` : ''}${q.qbPdf ? ` · <button class="linkbtn" data-act="xport" data-k="qbpdf" data-id="${job.id}">📄 PDF</button>` : ''}</div>
+    ${changed ? `<div class="qbwarn">⚠️ Parts &amp; labour now total ${money(now)}. Update the invoice in QuickBooks to match, then send the customer the PDF again (Export → 📲).</div>` : ''}`;
 }
 async function qbStatus(force){
   if(!state.qb || force) state.qb = await qbCall('/status');
   return state.qb;
 }
-async function sendToQuickBooks(job){
+async function sendToQuickBooks(job, o = {}){
   job = state.jobs[job.id] || job;
   const s = stats(job), no = jobNoOf(job);
   if(!no) return toast('This job has no job number yet');
   if(!s.lines.length) return toast('Nothing to invoice: add parts or labour first');
   if(!(job.customer || '').trim()) return toast('Add the customer’s name to the job first');
-  let st;
-  try{ st = await qbStatus(); }catch(e){ return toast('QuickBooks: ' + e.message); }
-  if(!st.connected){ toast('Connect QuickBooks first'); return openQbOnlineDialog(); }
-  // The preview holds made-up jobs: never let them reach Erik's real books
-  if(IS_PREVIEW && st.mode !== 'sandbox') return toast('The preview only sends to the QuickBooks test company, never to the real books');
-  const where = st.mode === 'sandbox' ? `the QuickBooks TEST company (${st.company || 'sandbox'})` : `QuickBooks (${st.company || 'Erik’s books'})`;
-  if(!await askYes(`Create invoice ${no} for ${job.customer} (${money(s.invoice)}) in ${where}?`)) return;
+  let st = o.st;
+  if(!st){
+    try{ st = await qbStatus(); }catch(e){ return toast('QuickBooks: ' + e.message); }
+    if(!st.connected){ toast('Connect QuickBooks first'); return openQbOnlineDialog(); }
+    // The preview holds made-up jobs: never let them reach Erik's real books
+    if(IS_PREVIEW && st.mode !== 'sandbox') return toast('The preview only sends to the QuickBooks test company, never to the real books');
+  }
+  if(o.ask !== false && !await askYes(`Create invoice ${no} for ${job.customer} (${money(s.invoice)}) in ${qbWhere(st)}?`)) return;
   toast('Sending to QuickBooks…');
   try{
     const r = await qbCall('/invoice', {jobNo: no, bike: job.bike || '', dueDays: QB.dueDays,
       customer: {name: job.customer || '', email: jobEmail(job), cell: jobCell(job)},
       lines: [...s.labour.map(p => ({kind: 'labour', desc: p.name || 'Labour', qty: +p.qty || 1, rate: +p.price || 0})),
               ...s.parts.map(p => ({kind: 'part', desc: `${p.name}${p.partNo ? ` (${p.partNo})` : ''}`, qty: +p.qty || 1, rate: +p.price || 0}))]});
-    const stamp = {qbInvoiceId: r.id, qbInvoiceNo: r.docNumber, qbTotal: r.total, qbLink: r.link, qbMode: st.mode, qbSentAt: Date.now(), qbSentBy: myName()};
+    const pdf = await qbPdfFetch(r.id, r.docNumber);
+    const stamp = {qbInvoiceId: r.id, qbInvoiceNo: r.docNumber, qbTotal: r.total, qbLink: r.link, qbMode: st.mode, qbSentAt: Date.now(), qbSentBy: myName(),
+      ...(pdf.url ? {qbPdf: pdf.url} : {})};
     state.qbSent[job.id] = stamp;
+    if(!pdf.url) toast('Invoice made, but its PDF isn’t ready: use Export → 📄 Invoice PDF to try again');
     await act(() => B().updateJob(job.id, {...stamp, ...touch()}));
     render();
     if(r.warning) await tell(r.warning);
     else toast(`${r.already ? 'Already in' : 'Sent to'} QuickBooks: invoice ${r.docNumber} · ${money(r.total)}${r.customerCreated ? ' · new customer added' : ''}`);
+    return true;
   }catch(e){
     toast('QuickBooks: ' + e.message);
     if(/not connected|Connect to QuickBooks/.test(e.message)){ state.qb = null; openQbOnlineDialog(); }
   }
+}
+const qbWhere = st => st.mode === 'sandbox' ? `the QuickBooks TEST company (${st.company || 'sandbox'})` : `QuickBooks (${st.company || 'Erik’s books'})`;
+// Can we send to QuickBooks right now? {st} if yes, {why} if not
+async function qbConn(){
+  try{
+    const st = await qbStatus();
+    if(!st.keys) return {why:'QuickBooks isn’t set up yet'};
+    if(!st.connected) return {why:'QuickBooks isn’t connected'};
+    if(IS_PREVIEW && st.mode !== 'sandbox') return {why:'The preview only sends to the QuickBooks test company'};
+    return {st};
+  }catch(e){ return {why:'Couldn’t reach QuickBooks (' + e.message + ')'}; }
+}
+// "✓ Invoice": one step that sends the invoice to QuickBooks AND marks the job invoiced.
+// Bike still here → "Invoiced, awaiting collection"; already collected → "Invoiced, collected" (Completed).
+// Only if QuickBooks can't be used is there a "Mark invoiced only" fallback (invoice made some other way).
+async function invoiceJob(job){
+  job = state.jobs[job.id] || job;
+  const s = stats(job), no = jobNoOf(job);
+  const to = job.status === 'ready' ? 'awaiting' : job.status === 'collected' ? 'invoiced' : null;   // null = already invoiced: just send
+  const who = `${no ? no + ' · ' : ''}${job.customer || 'this job'}${job.bike ? `, ${job.bike}` : ''}`;
+  const after = to === 'awaiting' ? 'The bike is still here, so the job shows “Invoiced, awaiting collection” until it’s collected.'
+    : to === 'invoiced' ? 'The bike is already collected, so the job moves to Completed as “Invoiced, collected”.' : '';
+  const sent = qbSentOf(job);
+  if(sent){
+    if(!to) return toast(`Already in QuickBooks as invoice ${sent.qbInvoiceNo}`);
+    if(await askBox({msg:`Mark ${who} as invoiced?\n\nIt’s already in QuickBooks as invoice ${sent.qbInvoiceNo} (${money(sent.qbTotal)}). ${after}`, ok:'Mark invoiced'})) markJobInvoiced(job, to);
+    return;
+  }
+  if(!s.lines.length) return tell('Nothing to invoice yet\n\nAdd the parts and labour under Parts & labour first. They become the invoice lines.');
+  const c = await qbConn();
+  if(c.st){
+    if(!no || !(job.customer || '').trim()) return sendToQuickBooks(job, {st:c.st});   // shows what's missing
+    const go = await askBox({msg:`Invoice ${who} for ${money(s.invoice)}?\n\nThis creates invoice ${no} in ${qbWhere(c.st)}${to ? ` and marks the job invoiced. ${after}` : '.'}`,
+      ok: to ? 'Send & mark invoiced' : 'Send to QuickBooks'});
+    if(!go) return;
+    if(await sendToQuickBooks(job, {st:c.st, ask:false}) && to) markJobInvoiced(state.jobs[job.id] || job, to);   // if QuickBooks refuses, the status stays as it was
+    return;
+  }
+  if(!to){ toast(c.why); return openQbOnlineDialog(); }
+  const r = await askBox({msg:`${c.why}\n\nSo the invoice for ${who} (${money(s.invoice)}) can’t be sent from here. Connect QuickBooks, or mark the job invoiced only if the invoice was made another way.`,
+    ok:'Connect QuickBooks', alt:'Mark invoiced only'});
+  if(r === true) openQbOnlineDialog();
+  else if(r === 'alt') markJobInvoiced(job, to);
+}
+function markJobInvoiced(job, to){
+  act(() => B().updateJob(job.id, {status:to, invoicedAt:Date.now(), ...touch()}));
+  const j = {...jobNow(job), status:to};
+  if(to === 'invoiced') toast(`${firstName(job.customer || '') || 'Job'} moved to Completed`);
+  // send the customer their invoice (WhatsApp/email): always when the bike is still here, and when collected if there's a PDF
+  if((jobCell(j) || phoneForJob(j) || jobEmail(j)) && (to === 'awaiting' || qbPdfOf(j))) setTimeout(() => openNotify(j), 150);
 }
 function qbStatusHtml(st){
   const test = st.mode === 'sandbox' ? ` <span class="qbtest">TEST COMPANY</span>` : '';
@@ -3716,7 +3873,9 @@ async function accountsAction(job, kind, addr){
       setTimeout(() => { w.focus(); w.print(); }, 300);
       mark(); break; }
     case 'qb': exportQuickBooks([job]); break;
-    case 'qbsend': sendToQuickBooks(job); break;
+    case 'qbsend': invoiceJob(job); break;
+    case 'qbpdf': jobPdf(job, true); break;
+    case 'qbwa': { if(await jobPdf(job)) openNotify(jobNow(job)); break; }
     case 'qbopen': { const q = qbSentOf(job); if(q?.qbLink) window.open(q.qbLink, '_blank', 'noopener'); break; }
     case 'csv': {
       const url = URL.createObjectURL(new Blob([accountsCsv(job)], {type:'text/csv;charset=utf-8'}));
@@ -4041,7 +4200,7 @@ app.addEventListener('click', async e => {
       if(!job) break;
       const done = job.status === 'awaiting';
       const who = `${jobNoOf(job) ? jobNoOf(job) + ' · ' : ''}${job.customer || 'this job'}${job.bike ? `, ${job.bike}` : ''}`;
-      if(!await askYes(`Mark ${who} as collected?\n\n${done ? 'It’s already invoiced, so the job moves to Completed.' : TO_INVOICE.includes(job.status) || job.status === 'ready' ? 'It stays under To invoice until it’s invoiced.' : 'The job isn’t marked ready yet. It moves to To invoice.'}`, {ok: '✓ Mark collected'})) break;
+      if(!await askYes(`Mark ${who} as collected?\n\n${done ? 'It’s already invoiced, so the job moves to Completed as “Invoiced, collected”.' : TO_INVOICE.includes(job.status) || job.status === 'ready' ? 'It stays under To invoice until it’s invoiced.' : 'The job isn’t marked ready yet. It moves to To invoice.'}`, {ok: '✓ Mark collected'})) break;
       act(() => B().updateJob(id, {status: done ? 'invoiced' : 'collected', collectedAt:Date.now(), ...touch()})); break; }
     case 'add-part': addPart(id); break;
     case 'add-labour': addLabour(id); break;
@@ -4067,12 +4226,10 @@ app.addEventListener('click', async e => {
     case 'sto-link': openLinkDialog(id, 'sto'); break;
     case 'sto-acc': if(state.storage[id]) stoToAccounts(state.storage[id], b.dataset.p); break;
     case 'sto-remind': if(state.storage[id]) stoRemind(state.storage[id], b.dataset.p); break;
-    case 'sto-inv': { const s = state.storage[id], k = b.dataset.p; if(!s) break;
-      const ex = stoExtras(s), exT = stoExtrasTotal(s);
-      const qbv = stoQbOf(s, k);
-      const v = await askText(`Amount invoiced for ${monthLabel(k)} (${CURRENCY})${qbv ? `\nIn QuickBooks as ${qbv.no}: ${money(qbv.total)}` : ex.length ? `\nStorage ${money(s.fee || 0)} + extras ${money(exT)}: ${ex.map(t => t.text).join(', ')}` : ''}`, qbv ? qbv.total : (+s.fee || 0) + exT || ''); if(v == null) break;
-      act(() => B().updateStorage(id, {[`billed.${k}`]:{amount:parseCost(v), t:Date.now(), by:myName(), ...(ex.length ? {extras:exT} : {})},
-        ...Object.fromEntries(ex.map(t => [`tasks.${t.id}.billedIn`, k])), ...touch()})); break; }
+    case 'sto-inv': if(state.storage[id]) stoMarkOnly(state.storage[id], b.dataset.p); break;
+    case 'sto-invoice': if(state.storage[id]) invoiceStorage(state.storage[id], b.dataset.p); break;
+    case 'sto-pdf': if(state.storage[id]) stoPdf(state.storage[id], b.dataset.p, true); break;
+    case 'sto-sendinv': { const s = state.storage[id]; if(s && await stoPdf(s, b.dataset.p)) stoSendInvoice(s, b.dataset.p); break; }
     case 'sto-tadd': addStoTask(id); break;
     case 'sto-qb': if(state.storage[id]) sendStoToQuickBooks(state.storage[id], b.dataset.p); break;
     case 'sto-qbopen': { const q = state.storage[id] && stoQbOf(state.storage[id], b.dataset.p); if(q?.link) window.open(q.link, '_blank', 'noopener'); break; }
@@ -4097,14 +4254,7 @@ app.addEventListener('click', async e => {
       const patch = {}; newReqs(job).forEach(it => patch[`items.${it.id}.seen`] = true);
       if(!Object.keys(patch).length) break;
       act(() => B().updateJob(id, patch)); break; }
-    case 'invoiced': {
-      // Still at the workshop -> "Invoiced, awaiting collection"; already collected -> Invoiced (done)
-      const st = job?.status === 'ready' ? 'awaiting' : 'invoiced';
-      const who = `${jobNoOf(job) ? jobNoOf(job) + ' · ' : ''}${job?.customer || 'this job'}${job?.bike ? `, ${job.bike}` : ''}`;
-      if(!await askYes(`Mark ${who} as invoiced (${money(stats(job).invoice)})?\n\n${st === 'awaiting' ? 'The bike is still here, so it moves to “Invoiced, awaiting collection” until it’s collected.' : 'It’s already collected, so the job moves to Completed.'}`, {ok: '✓ Mark invoiced'})) break;
-      act(() => B().updateJob(id, {status:st, invoicedAt:Date.now(), ...touch()}));
-      if(st === 'awaiting' && (jobCell(job) || jobEmail(job))) setTimeout(() => openNotify({...job, status:st}), 150);
-      break; }
+    case 'invoiced': if(job) invoiceJob(job); break;
     case 'accounts': b.closest('details')?.removeAttribute('open'); openAccountsDialog(job); break;
     case 'xport': b.closest('details')?.removeAttribute('open'); accountsAction(job, b.dataset.k); break;
     case 'qb-csv': openQbDialog(); break;
@@ -4130,10 +4280,13 @@ app.addEventListener('change', e => {
   if(a === 'tick') act(() => B().updateJob(id, {[`items.${item}.done`]:el.checked, [`items.${item}.doneBy`]:el.checked?myName():'',
     [`items.${item}.seen`]:true, ...touch()}));
   if(a === 'status'){
-    const st = el.value;
+    const st = el.value, prev = state.jobs[id]?.status;
+    const before = {...(state.jobs[id] || {})}, moved = movedTab(prev, st);
     act(() => B().updateJob(id, {status:st, ...((st==='invoiced'||st==='awaiting') && !state.jobs[id]?.invoicedAt ?{invoicedAt:Date.now()}:{}), ...(st==='collected'?{collectedAt:Date.now()}:{}), ...touch()}));
-    const j = state.jobs[id];
-    if(state.staff && j && NOTIFY_ON.includes(st) && (jobCell(j) || jobEmail(j))) setTimeout(() => openNotify({...j, status:st}), 150);
+    const j = state.jobs[id] || before;
+    const notify = () => { if(state.staff && j && NOTIFY_ON.includes(st) && (jobCell(j) || jobEmail(j))) openNotify({...j, status:st}); };
+    if(moved) setTimeout(async () => { await jobMovedPopup(before, st, moved); notify(); }, 150);
+    else setTimeout(notify, 150);
   }
 });
 app.addEventListener('dragover', e => { const d = e.target.closest?.('details.mediap'); if(d && state.staff){ e.preventDefault(); d.classList.add('drop'); } });
