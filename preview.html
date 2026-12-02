@@ -374,6 +374,18 @@
   }
   @media (max-width:340px){ .pagetabs button{font-size:10.5px} }
   .bar2 .chips{margin:0;flex:1 1 100%;order:5}
+  [hidden]{display:none!important}
+  .ro{cursor:default!important;border-style:solid!important;opacity:.9} .ro:hover{background:inherit}
+  /* Staff access */
+  .viewas{margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#2a1f4a;border:1px solid #6a4fd8;color:#e6ddff;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  html.light .viewas{background:#efe9ff;color:#3b2a86;border-color:#b9a6f5}
+  .acc-owners{display:flex;flex-direction:column;gap:6px;margin:0 0 12px} .acc-own{display:flex;gap:8px;align-items:center}
+  .acc-person{border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px;margin:0 0 12px}
+  .acc-person legend{padding:0 6px}
+  .acc-tick{display:flex;gap:10px;align-items:flex-start;padding:7px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+  .acc-tick input{width:20px;height:20px;margin-top:1px;flex:0 0 auto}
+  .acc-tick small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
+  .acc-person .btn{margin-top:10px}
   /* Products page (QuickBooks, read-only) */
   .psync{color:var(--muted);font-size:13px} .pnote{margin:0 0 12px}
   .plist{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
@@ -854,7 +866,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.23.24";
+const APP_VERSION = "2.24.0";
 const APP_BUILD   = "2026-12-01";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -872,6 +884,21 @@ const QB = {
 // Staff logins (Erik, plus anyone helping him). Email in lower case, cell numbers as +27…
 // These must ALSO be listed in staffList() in the Firestore rules.
 const STAFF = ["erik@enduroworx.co.za", "+27832716949", "shannon@manapp.co.za", "nathan@enduroworx.co.za"];
+// Owners: always full access, and the only ones who can open Staff access. Must match ownerList() in the Firestore rules.
+const OWNERS = ["erik@enduroworx.co.za", "+27832716949", "shannon@manapp.co.za"];
+// What an owner can tick for each other staff member (saved in meta/access). Everyone on the staff list always gets the basics:
+// all jobs, book bikes in, tasks, notes, photos, status up to Collected, add parts and hours, the Products list.
+const PERMS = [
+  ['prices',    'Change prices & rates', 'Edit part prices and labour rates. Without it, parts and hours go in without a price for the office to fill in'],
+  ['invoice',   'Invoicing & QuickBooks', '✓ Invoice, the invoiced statuses, QuickBooks, storage invoices'],
+  ['message',   'Message customers',      'WhatsApp and email customers from the app'],
+  ['customers', 'Customers page',         ''],
+  ['storage',   'Bike storage',           'Storage page: store, edit and collect bikes'],
+  ['activity',  'Activity log',           'The Activity page (each job’s own History stays for everyone)'],
+  ['delete',    'Delete jobs & Bin',      'Delete jobs and stored bikes, restore from the Bin'],
+  ['export',    'Export & backups',       'Export menu, job sheets, spreadsheets, backups'],
+];
+const NEW_STAFF_PERMS = {message:true};   // someone just added to the staff list
 // Each staff member's fixed name (shown on items, notes, history). Not editable in the app.
 const STAFF_NAMES = {
   "erik@enduroworx.co.za": "Erik Klootwyk", "+27832716949": "Erik Klootwyk",
@@ -921,6 +948,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.24.0","2 Dec","Staff access: owners (Erik, Shannon) tick what each staff member may do: prices, invoicing, messages, customers, storage, activity, delete, export; See the app as …"],
   ["2.23.24","2 Dec","New Products page (next to Activity): read-only list of the products and services synced from QuickBooks, with search, filter, prices and stock"],
   ["2.23.23","2 Dec","Same spacing in every WhatsApp message, including the customer’s “WhatsApp Erik” messages"],
   ["2.23.22","2 Dec","WhatsApp messages easier to read: a blank line between the message, total, invoice link and bike link"],
@@ -1066,6 +1094,55 @@ const showContact = k => /^\+27\d{9}$/.test(k||'') ? ('0' + k.slice(3)).replace(
 const isEmail = s => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s);
 const isPhone = s => /^\+\d{9,15}$/.test(s);
 const STAFF_KEYS = STAFF.map(normContact);
+const OWNER_KEYS = OWNERS.map(normContact);
+/* ---------- Staff access ---------- */
+const myKeys = () => [state.user?.verified !== false ? state.user?.email : '', state.user?.phone].filter(Boolean).map(normContact);
+const realOwner = () => !!state.staff && myKeys().some(k => OWNER_KEYS.includes(k));
+const isOwner = () => realOwner() && !state.viewAs;                 // "See the app as Nathan" turns the owner view off
+const permKey = () => state.viewAs || myKeys().find(k => k.includes('@')) || myKeys()[0] || '';
+const permsOf = key => state.access?.perms?.[key] || NEW_STAFF_PERMS;
+const can = p => !!state.staff && (isOwner() || !!permsOf(permKey())[p]);
+// The staff list grouped by person (Erik has an email and a cell), with the key their ticks are saved under
+function staffPeople(){
+  const by = {};
+  STAFF.forEach(k => { const nk = normContact(k), name = STAFF_NAMES[k] || STAFF_NAMES[nk] || k; (by[name] ||= {name, keys:[]}).keys.push(nk); });
+  return Object.values(by).map(p => ({...p, key:p.keys.find(k => k.includes('@')) || p.keys[0], owner:p.keys.some(k => OWNER_KEYS.includes(k))}));
+}
+// Which tick each button needs. Anything not listed is part of the basics.
+const ACT_PERM = {
+  invoiced:'invoice', qbo:'invoice', 'qb-sync':'invoice', 'qb-csv':'invoice',
+  'sto-invoice':'invoice', 'sto-inv':'invoice', 'sto-uninv':'invoice', 'sto-pdf':'invoice', 'sto-acc':'invoice',
+  notify:'message', 'sto-remind':'message', 'sto-sendinv':['invoice','message'],
+  'del-job':'delete', 'bin-restore':'delete', 'bin-erase':'delete', 'sto-del':'delete',
+  export:'export', accounts:'export',
+  'part-price':'prices', 'sto-tprice':['storage','prices'],
+  'sto-new':'storage', 'sto-edit':'storage', 'sto-out':'storage', 'sto-back':'storage', 'sto-cust':'storage', 'sto-cust-new':'storage',
+  'sto-tadd':'storage', 'sto-tdel':'storage', 'sto-tick':'storage', 'sto-seen':'storage', 'sto-link':'storage',
+};
+const XPORT_PERM = {qbsend:'invoice', qbopen:'invoice', qbpdf:'invoice', qbwa:['invoice','message'], qb:'invoice', email:'export', print:'export', csv:'export', share:'export'};
+const PAGE_PERM = {customers:['customers'], storage:['storage'], activity:['activity','delete']};   // a page shows if any of its ticks is on
+const SOFT_ACTS = new Set(['part-price', 'sto-tprice']);   // still shown (so the price can be read), just not tappable
+function accessOk(el){
+  const a = el.dataset.act;
+  if(a === 'page') return !PAGE_PERM[el.dataset.page] || PAGE_PERM[el.dataset.page].some(can);
+  if(a === 'act-tab') return can(el.dataset.tab === 'bin' ? 'delete' : 'activity');
+  const need = a === 'xport' ? XPORT_PERM[el.dataset.k] : ACT_PERM[a] || el.dataset.perm?.split(' ');
+  return !need || [].concat(need).every(can);
+}
+// Hide what this person may not use (runs after every screen change, dialogs included)
+function applyAccess(){
+  if(typeof state === 'undefined' || !state.staff || isOwner()) return;
+  document.querySelectorAll('[data-act],[data-perm]').forEach(el => {
+    if(accessOk(el)) return;
+    if(SOFT_ACTS.has(el.dataset.act)){ el.disabled = true; el.classList.add('ro'); }
+    else el.hidden = true;
+  });
+  if(!can('invoice')) document.querySelectorAll('select[data-act="status"] option').forEach(o => {
+    if(['awaiting', 'invoiced'].includes(o.value) && !o.selected) o.disabled = true; });
+  document.querySelectorAll('details.xmenu:not(.more)').forEach(d => { if(![...d.querySelectorAll('.xlist button')].some(b => !b.hidden)) d.hidden = true; });
+}
+new MutationObserver(() => applyAccess()).observe(document.documentElement, {childList:true, subtree:true});
+const NO_ACCESS = 'You don’t have access to that. An owner can tick it under 👥 Staff access.';
 const staffNameFor = user => { for(const k of [user?.email, user?.phone].filter(Boolean)){ const n = STAFF_NAMES[normContact(k)] || STAFF_NAMES[k]; if(n) return n; } return ''; };
 // Timestamp → "Mon 23 Nov, 13:57" (SA time), plus "today"/"yesterday"/"3 days ago"
 function fmtStamp(ms){
@@ -1320,6 +1397,9 @@ async function firebaseBackend(){
       if(name === 'meta'){ const w = await F.getDoc(F.doc(db,'meta','weather')); return {weather: w.exists() ? w.data() : null}; }
       const o = {}; (await F.getDocs(F.collection(db, name))).forEach(d => o[d.id] = d.data()); return o; },
     subscribeWeather: cb => F.onSnapshot(F.doc(db,'meta','weather'), snap => cb(snap.exists() ? snap.data() : null), err => console.warn('Shared weather', err)),
+    // Staff access ticks (meta/access): {perms:{<email>:{prices, invoice, …}}, updatedAt, updatedBy}. Only owners may write it.
+    subscribeAccess: cb => F.onSnapshot(F.doc(db,'meta','access'), snap => cb(snap.exists() ? snap.data() : null), err => { console.warn('Staff access', err); cb(null); }),
+    setAccess: (key, perms, by) => F.setDoc(F.doc(db,'meta','access'), {perms:{[key]:perms}, updatedAt:Date.now(), updatedBy:by}, {merge:true}),
     saveWeather: w => F.setDoc(F.doc(db,'meta','weather'), w),
   };
 }
@@ -1399,6 +1479,8 @@ function demoBackend(KEY = 'jobboard.demo', seed){
     async removeScreen(token){ const d = read(); delete d.screens[token]; write(d); },
     async getAll(name){ const d = read(); return name === 'log' ? Object.fromEntries((d.log||[]).map(e => [e.id, e])) : name === 'meta' ? {weather:d.weather||null} : (d[name] || {}); },
     subscribeWeather(cb){ return sub(() => cb(read().weather || null)); },
+    subscribeAccess(cb){ return sub(() => cb(read().access || null)); },
+    async setAccess(key, perms, by){ const d = read(); d.access ||= {perms:{}}; d.access.perms[key] = perms; d.access.updatedAt = Date.now(); d.access.updatedBy = by; write(d); },
     async saveWeather(w){ const d = read(); d.weather = w; write(d); },
   };
 }
@@ -2009,7 +2091,7 @@ function partsPanel(job, s){
       <input class="pn ${state.qb?.connected ? 'hasq' : ''}" data-draft="pn:${id}" data-qbl="products" autocomplete="off" placeholder="${state.qb?.connected ? 'Part: tap for QuickBooks list or type' : 'Part (e.g. Air filter)'}" value="${d('n')}">
       <input class="pnum2" data-draft="pp:${id}" placeholder="Part no." value="${d('p')}">
       <input class="pq2" data-draft="pq:${id}" placeholder="Qty" inputmode="decimal" value="${d('q')}">
-      <input class="pr2" data-draft="pr:${id}" placeholder="${CURRENCY} each" inputmode="decimal" value="${d('r')}">
+      <input class="pr2" data-perm="prices" data-draft="pr:${id}" placeholder="${CURRENCY} each" inputmode="decimal" value="${d('r')}">
       ${forSel('pi')}
       <button class="btn small" data-act="add-part" data-id="${id}">Add part</button>
     </div>
@@ -2017,7 +2099,7 @@ function partsPanel(job, s){
       <span class="paddh">Add labour</span>
       <input class="pn ${state.qb?.connected ? 'hasq' : ''}" data-draft="ln:${id}" data-qbl="services" autocomplete="off" placeholder="${state.qb?.connected ? 'Labour: tap for QuickBooks list or type' : 'Labour (e.g. Fork service)'}" value="${esc(state.drafts['ln:'+id]||'')}">
       <input class="pq2" data-draft="lq:${id}" placeholder="Hours" inputmode="decimal" value="${esc(state.drafts['lq:'+id]||'')}">
-      <input class="pr2" data-draft="lr:${id}" placeholder="${rate ? `${CURRENCY}${rate}/h` : `${CURRENCY} per hour`}" inputmode="decimal" value="${esc(state.drafts['lr:'+id]||'')}">
+      <input class="pr2" data-perm="prices" data-draft="lr:${id}" placeholder="${rate ? `${CURRENCY}${rate}/h` : `${CURRENCY} per hour`}" inputmode="decimal" value="${esc(state.drafts['lr:'+id]||'')}">
       ${forSel('li')}
       <button class="btn small" data-act="add-labour" data-id="${id}">Add labour</button>
     </div>` : '';
@@ -2035,9 +2117,10 @@ function addLabour(id){
   let saved = ''; try{ saved = localStorage.getItem('jobboard.labourRate') || ''; }catch{}
   const hours = parseFloat(g('q').replace(',', '.'));
   if(!hours) return toast('Enter the hours');
-  const price = parseCost(g('r') || saved);
-  if(!price) return toast('Enter the rate per hour');
-  try{ localStorage.setItem('jobboard.labourRate', String(price)); }catch{}
+  // without "Change prices & rates" the hours go in without a rate (unless picked from QuickBooks), for the office to fill in
+  const price = can('prices') ? parseCost(g('r') || saved) : parseCost(g('r'));
+  if(!price && can('prices')) return toast('Enter the rate per hour');
+  if(can('prices')) try{ localStorage.setItem('jobboard.labourRate', String(price)); }catch{}
   const line = {kind:'labour', name:g('n') || 'Labour', qty:hours, price, itemId:g('i'), t:Date.now(), by:myName()};
   ['n','q','r','i'].forEach(k => delete state.drafts[`l${k}:${id}`]);
   act(() => B().updateJob(id, {[`parts.${uid()}`]:line, ...touch()}));
@@ -2056,9 +2139,9 @@ function openExportDialog(){
   dlg.dataset.kind = 'export';
   dlg.innerHTML = `<div class="dbody">
     <h2>Export</h2>
-    <button class="btn block exbtn" data-sact="qbo"><b>📗 QuickBooks Online</b><span>Connect Erik's QuickBooks so finished jobs can be sent as invoices with one tap, and the products list comes into the app.</span></button>
+    <button class="btn block exbtn" data-sact="qbo" data-perm="invoice"><b>📗 QuickBooks Online</b><span>Connect Erik's QuickBooks so finished jobs can be sent as invoices with one tap, and the products list comes into the app.</span></button>
     <button class="btn block exbtn" data-sact="ex-csv"><b>📊 Spreadsheet (.csv)</b><span>All jobs, one row each: customer, bike, status, dates, tasks, parts and totals. Opens in Excel or Numbers. Handy for invoicing.</span></button>
-    <button class="btn block exbtn" data-sact="ex-sto"><b>🏍️ Stored bikes (.csv)</b><span>Every bike in storage (and collected): customer, bike, reg no, dates, monthly fee and what's been invoiced.</span></button>
+    <button class="btn block exbtn" data-sact="ex-sto" data-perm="storage"><b>🏍️ Stored bikes (.csv)</b><span>Every bike in storage (and collected): customer, bike, reg no, dates, monthly fee and what's been invoiced.</span></button>
     <button class="btn block exbtn" data-sact="ex-json"><b>🗄️ Full backup (.json)</b><span>Everything in the database: all jobs, stored bikes, the activity log, staff profiles and TV screens. Keep it safe: it can be used to restore the board.</span></button>
     <p class="hint">Tip: do a full backup every week or so and keep it in your cloud storage.</p>
     <div class="dfoot"><button class="btn" data-sact="close">Close</button></div></div>`;
@@ -2231,7 +2314,7 @@ function writeLog(jobId, job, details){
 // Preview page is read-only: nothing it does is saved, so it can safely show the real jobs.
 const RO_MSG = 'Preview is read-only. Nothing was changed.';
 function readOnly(b){
-  const loud = ['addJob','updateJob','removeJob','addScreen','removeScreen','binJob','restoreJob','eraseJob','addStorage','updateStorage','removeStorage'], quiet = ['numberJobs','addLog','setProfile','saveWeather'];
+  const loud = ['addJob','updateJob','removeJob','addScreen','removeScreen','binJob','restoreJob','eraseJob','addStorage','updateStorage','removeStorage','setAccess'], quiet = ['numberJobs','addLog','setProfile','saveWeather'];
   loud.forEach(k => { if(b[k]) b[k] = async () => { toast(RO_MSG); }; });
   quiet.forEach(k => { if(b[k]) b[k] = async () => {}; });
 }
@@ -2336,7 +2419,8 @@ function renderActivity(){
   let list = state.log || [];
   if(k !== 'all') list = list.filter(e => e.kind === k);
   if(q) list = list.filter(e => [e.who, e.customer, e.bike, ...(e.details||[])].join(' ').toLowerCase().includes(q));
-  const binned = Object.values(state.bin || {}).sort((a,b) => (b.deletedAt||0) - (a.deletedAt||0)), inBin = state.actTab === 'bin';
+  const binned = Object.values(state.bin || {}).sort((a,b) => (b.deletedAt||0) - (a.deletedAt||0));
+  const inBin = (state.actTab === 'bin' && can('delete')) || !can('activity');
   const tabs = `<div class="bar2"><div class="tabs">
       <button data-act="act-tab" data-tab="log" class="${inBin ? '' : 'on'}">🕘 Changes</button>
       <button data-act="act-tab" data-tab="bin" class="${inBin ? 'on' : ''}" title="Deleted jobs">🗑 Bin${binned.length ? ` (${binned.length})` : ''}</button></div>
@@ -2546,6 +2630,7 @@ function waMessageFor(job){
 const NOTIFY_ON = ['booked', 'waiting_parts', 'ready', 'awaiting'];
 const notifiedNow = j => j.lastNotified && j.lastNotified.status === j.status;
 function openNotify(job){
+  if(state.staff && !can('message')) return;
   const cell = jobCell(job) || phoneForJob(job), email = jobEmail(job), label = STATUSES[job.status]?.label || job.status;
   dlg.dataset.kind = 'notify';
   dlg.innerHTML = `<div class="dbody">
@@ -2639,6 +2724,7 @@ function binView(list){
     </div></div>`; }).join('')}</div>`;
 }
 function renderBoard(){
+  if(state.staff && PAGE_PERM[state.page] && !PAGE_PERM[state.page].some(can)) state.page = 'jobs';
   const F = state.jobFilter;
   const all = Object.values(state.jobs).filter(j => !F || F.keys.includes(j.contactKey));
   const open = all.filter(j => state.staff ? WORK_STATUSES.includes(j.status) : isOpen(j)).sort(byDue);
@@ -2687,8 +2773,11 @@ function renderBoard(){
         ${makeQr()?`<button class="qrtile" data-act="qr" aria-label="Show customer QR code"><img src="${makeQr()}" alt=""></button>`:''}</div>`:''}
     </div>
     ${state.staff ? `<div class="who">Signed in as <b>${esc(myName())}</b> (${esc(loginAs)})
-      <span class="tag">STAFF</span>
-      <button class="linkbtn" data-act="signout">Sign out</button></div>`
+      <span class="tag">${realOwner() ? 'OWNER' : 'STAFF'}</span>
+      ${realOwner() ? `<button class="linkbtn" data-act="staff-access">👥 Staff access</button>` : ''}
+      <button class="linkbtn" data-act="signout">Sign out</button></div>
+      ${state.viewAs ? `<div class="viewas">👁 You’re seeing the app as <b>${esc(staffPeople().find(p => p.key === state.viewAs)?.name || state.viewAs)}</b> would.
+        <button class="btn small" data-act="view-as" data-key="">Back to my view</button></div>` : ''}`
     : state.user && !state.user.anon ? `<div class="who">Signed in as ${esc(loginAs)} <button class="linkbtn" data-act="signout">Sign out</button></div>` : ''}
     ${IS_PREVIEW?`<div class="banner pvbanner">🧪 <b>Preview version</b> (v${APP_VERSION}) with <b>made-up sample data</b>. Nothing here touches the real jobs; changes stay in this browser. <button class="linkbtn" data-act="pv-reset">Reset sample data</button></div>`:''}
     ${demo?`<div class="banner">Demo mode: everything is saved only in this browser.${state.staff?' Sign out to see what customers see.':` Use <b>Staff sign-in</b> at the bottom with ${esc(STAFF[0])} to see Erik's view.`}</div>`:''}
@@ -3141,6 +3230,7 @@ function openStoDialog(s, preset){
 
 /* ---------- Messages: welcome link, monthly reminder (sent from Erik's own WhatsApp or email) ---------- */
 function stoMsgDialog(s, title, intro, text, subject, onSent){
+  if(state.staff && !can('message')) return;
   const cell = jobCell(s), cell2 = jobCell2(s), email = jobEmail(s);
   dlg.dataset.kind = 'notify';
   dlg.innerHTML = `<div class="dbody">
@@ -3383,7 +3473,7 @@ function openJobDialog(job, preset){
       <textarea class="in" name="items" placeholder="One item per line, e.g.&#10;Oil and filter change${staff?' - 850':''}&#10;Chain and sprockets${staff?' - 2400':''}&#10;Fork seals leaking"></textarea>
       <div class="hint">${staff?'Add a cost after a dash if you know it. ':''}More items can be added later.</div>`:''}
     <div class="dfoot">
-      ${staff && !isNew ? `<button class="btn ghost danger" value="delete" formnovalidate style="margin-right:auto">Delete job</button>` : ''}
+      ${staff && !isNew ? `<button class="btn ghost danger" value="delete" data-perm="delete" formnovalidate style="margin-right:auto">Delete job</button>` : ''}
       <button class="btn" value="cancel" formnovalidate>Cancel</button>
       <button class="btn primary" value="save">${isNew?'Book in':'Save'}</button>
     </div>
@@ -3702,7 +3792,7 @@ function qbHeader(){
     : q && !q.connected ? '<span class="qbst">Not connected</span>'
     : q?.items ? `<span class="qbst ok" title="Products list from QuickBooks">✓ ${q.items.count} · ${esc(when(q.items.syncedAt))}</span>`
     : q ? '<span class="qbst">Not fetched yet</span>' : '<span class="qbst">…</span>';
-  return `<div class="hbtns"><button class="btn small exp qbup" data-act="qb-sync" ${sy.state === 'busy' ? 'disabled' : ''} title="Update the products and services list from QuickBooks">
+  return `<div class="hbtns" data-perm="invoice"><button class="btn small exp qbup" data-act="qb-sync" ${sy.state === 'busy' ? 'disabled' : ''} title="Update the products and services list from QuickBooks">
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${sy.state === 'busy' ? 'spin' : ''}"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3"/></svg><span class="lg2">Update </span>products</button>${line}</div>`;
 }
 async function qbSyncNow(){
@@ -3742,6 +3832,47 @@ async function loadQbItems(){
   try{ const d = await qbCall('/items'); state.qbItems = d.items || []; state.qbItemsAt = d.syncedAt || 0; state.qbItemsMode = d.mode || ''; }
   catch(e){ console.warn('QuickBooks products not loaded', e); state.qbItems = null; state.qbItemsErr = e.message; }
   state.qbItemsBusy = false;
+}
+/* ---------- Staff access (owners) ---------- */
+function openStaffAccess(){
+  if(!realOwner()) return;
+  const people = staffPeople(), others = people.filter(p => !p.owner);
+  dlg.dataset.kind = 'access';
+  dlg.innerHTML = `<div class="dbody">
+    <h2>👥 Staff access</h2>
+    <p class="hint" style="margin-top:0">Everyone on the staff list can always see all jobs, book bikes in, edit tasks, notes and photos, change the status up to Collected, add parts and hours, and look up products. Tick what else each person may do.</p>
+    <div class="acc-owners">${people.filter(p => p.owner).map(p => `<div class="acc-own"><b>${esc(p.name)}</b> <span class="tag">OWNER</span> <span class="hint">full access</span></div>`).join('')}</div>
+    ${others.map(p => { const pm = permsOf(p.key); return `<fieldset class="acc-person" data-key="${esc(p.key)}">
+      <legend><b>${esc(p.name)}</b> <span class="hint">${esc(p.keys.map(showContact).join(' · '))}</span></legend>
+      ${PERMS.map(([k, l, h]) => `<label class="acc-tick"><input type="checkbox" data-p="${k}" ${pm[k] ? 'checked' : ''}><span><b>${esc(l)}</b>${h ? `<small>${esc(h)}</small>` : ''}</span></label>`).join('')}
+      <button type="button" class="btn small" data-a="viewas" data-key="${esc(p.key)}">👁 See the app as ${esc(firstName(p.name))}</button>
+    </fieldset>`; }).join('') || '<p class="hint">Everyone on the staff list is an owner.</p>'}
+    <p class="hint">New staff start with only <b>Message customers</b>. Adding someone to the staff list is done in the app’s settings (ask Shannon).</p>
+    <div class="dfoot"><button class="btn" data-a="close">Close</button><button class="btn primary" data-a="save">Save</button></div></div>`;
+  dlg.querySelector('.dbody').onclick = async ev => {
+    const b = ev.target.closest('[data-a]'); if(!b) return;
+    if(b.dataset.a === 'close') return dlg.close();
+    if(b.dataset.a === 'viewas'){ state.viewAs = b.dataset.key; dlg.close(); render(); window.scrollTo(0, 0); return; }
+    // save: one write per person whose ticks changed, each logged in Activity
+    const label = k => PERMS.find(x => x[0] === k)[1];
+    let changed = 0;
+    try{
+      for(const fs of dlg.querySelectorAll('.acc-person')){
+        const key = fs.dataset.key, before = permsOf(key), after = {};
+        fs.querySelectorAll('input[data-p]').forEach(i => after[i.dataset.p] = i.checked);
+        const diff = PERMS.map(([k]) => k).filter(k => !!before[k] !== after[k]);
+        if(!diff.length && state.access?.perms?.[key]) continue;
+        await B().setAccess(key, after, myName());
+        if(diff.length){ changed++;
+          const name = people.find(p => p.key === key)?.name || key;
+          B().addLog({at:Date.now(), jobId:'', customer:name, bike:'', who:myName(), kind:'staff', uid:state.user.uid,
+            summary:`Staff access for ${name}`, details:diff.map(k => `${after[k] ? '+ Can now' : '− Can no longer'}: ${label(k)} (${name})`)}).catch(e => console.warn('Log not saved', e));
+        }
+      }
+      dlg.close(); toast(changed ? 'Staff access saved' : 'No changes', changed ? 'ok' : 'info');
+    }catch(e){ toast('Could not save staff access: ' + friendlyError(e), 'err'); }
+  };
+  if(!dlg.open) dlg.showModal();
 }
 /* ---------- Products page (staff): read-only copy of QuickBooks products & services ---------- */
 async function showProducts(){
@@ -4220,6 +4351,7 @@ document.addEventListener('toggle', e => {
 addEventListener('scroll', () => document.querySelectorAll('details.xmenu[open]').forEach(d => d.removeAttribute('open')), {passive:true});
 app.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if(!b || b.tagName==='SELECT' || b.type==='checkbox') return;
+  if(state.staff && !accessOk(b)){ e.preventDefault(); return toast(NO_ACCESS, 'err'); }
   if(b.dataset.act === 'full' && (e.target.closest('select, a, input') || getSelection()?.toString())) return;  // header tap: not on the status menu or while selecting text
   const {act:a, id, item} = b.dataset;
   const job = state.jobs[id], it = job?.items?.[item];
@@ -4252,6 +4384,8 @@ app.addEventListener('click', async e => {
     case 'inv-status': state.invStatus = b.dataset.f; render(); break;
     case 'page': if(b.dataset.page === 'customers') showCustomers(); else if(b.dataset.page === 'activity') showActivity(); else if(b.dataset.page === 'products') showProducts(); else { state.page = b.dataset.page === 'storage' ? 'storage' : 'jobs'; render(); } break;
     case 'log-kind': state.logKind = b.dataset.f; render(); break;
+    case 'staff-access': openStaffAccess(); break;
+    case 'view-as': state.viewAs = b.dataset.key || null; dlg.open && dlg.close(); render(); window.scrollTo(0, 0); break;
     case 'prod-filter': state.prodFilter = b.dataset.f; render(); break;
     case 'act-tab': state.actTab = b.dataset.tab; render(); break;
     case 'job-status': state.jobStatus = b.dataset.f; render(); break;
@@ -4353,12 +4487,14 @@ app.addEventListener('click', async e => {
 app.addEventListener('change', e => {
   const el = e.target, {act:a, id, item} = el.dataset;
   if(el.dataset.mediaUp){ uploadMedia(el.dataset.mediaUp, el.files, el.dataset.kind); el.value = ''; return; }
+  if(a === 'sto-tick' && !can('storage')){ el.checked = !el.checked; return toast(NO_ACCESS, 'err'); }
   if(a === 'sto-tick') act(() => B().updateStorage(id, {[`tasks.${item}.done`]:el.checked, [`tasks.${item}.doneBy`]:el.checked ? myName() : '',
     [`tasks.${item}.doneAt`]:el.checked ? Date.now() : 0, ...touch()}));
   if(a === 'tick') act(() => B().updateJob(id, {[`items.${item}.done`]:el.checked, [`items.${item}.doneBy`]:el.checked?myName():'',
     [`items.${item}.seen`]:true, ...touch()}));
   if(a === 'status'){
     const st = el.value, prev = state.jobs[id]?.status;
+    if(['awaiting', 'invoiced'].includes(st) && !can('invoice') && !(prev === 'awaiting' && st === 'invoiced')){ el.value = prev; return toast(NO_ACCESS, 'err'); }
     const before = {...(state.jobs[id] || {})}, moved = movedTab(prev, st);
     act(() => B().updateJob(id, {status:st, ...((st==='invoiced'||st==='awaiting') && !state.jobs[id]?.invoicedAt ?{invoicedAt:Date.now()}:{}), ...(st==='collected'?{collectedAt:Date.now()}:{}), ...touch()}));
     const j = state.jobs[id] || before;
@@ -4487,12 +4623,13 @@ function render(){
   }
 }
 
-let unsubWeather = null;
+let unsubWeather = null, unsubAccess = null;
 function startBoard(){
   unsubWeather ||= B().subscribeWeather(w => {
     state.sharedWeatherAt = Math.max(state.sharedWeatherAt||0, w?.fetchedAt||0);
     setWeather(w); shareWeather();
   });
+  if(state.staff) unsubAccess ||= B().subscribeAccess(a => { state.access = a || {perms:{}}; render(); });
   if(state.staff) unsubUsers ||= B().subscribeUsers(u => { state.usersErr = null; state.users = u || {}; state.usersLoaded = true; render(); },
     err => { state.usersErr = friendlyError(err); render(); });
   state.phase = 'board'; state.loaded = false; state.jobs = {}; state.bin = {}; render();
