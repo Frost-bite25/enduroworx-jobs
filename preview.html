@@ -826,7 +826,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.23.22";
+const APP_VERSION = "2.23.23";
 const APP_BUILD   = "2026-12-01";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -893,6 +893,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.23.23","2 Dec","Same spacing in every WhatsApp message, including the customer’s “WhatsApp Erik” messages"],
   ["2.23.22","2 Dec","WhatsApp messages easier to read: a blank line between the message, total, invoice link and bike link"],
   ["2.23.21","2 Dec","Export menu on every finished job (incl. invoiced and completed): view the QuickBooks invoice, send it to the customer, or send an invoiced job to QuickBooks"],
   ["2.23.20","2 Dec","Invoices for customers: QuickBooks PDF link on their job card and storage invoices, sent with the WhatsApp message after invoicing; Export → 📄 Invoice PDF / 📲 Send invoice"],
@@ -2509,7 +2510,7 @@ function waMessageFor(job){
     case 'collected':
       return `${hi}, thanks for bringing ${bike} to Enduroworx. Enjoy the ride! 🏍️${sign}`;
     default:
-      return `${hi}, thanks for booking ${bike} in with us.${job.checkIn ? ` We'll see you and the bike ${checkInWhen(job.checkIn)}.` : ''}${s.items.length ? ` Work requested: ${s.items.map(i => i.text).join(', ')}.` : ''}${track}${sign}`;
+      return `${hi}, thanks for booking ${bike} in with us.${job.checkIn ? ` We'll see you and the bike ${checkInWhen(job.checkIn)}.` : ''}${s.items.length ? `\n\nWork requested: ${s.items.map(i => i.text).join(', ')}.` : ''}${track}${sign}`;
   }
 }
 /* ---------- Tell the customer (one tap: WhatsApp or email from Erik's own app) ---------- */
@@ -2550,7 +2551,7 @@ function notifyLine(job){
   return `<button class="notyet" data-act="notify" data-id="${job.id}">⚠ Customer not told yet that it's “${esc(STATUSES[job.status]?.label || job.status)}” · <u>Tell them</u></button>`;
 }
 const waToWorkshop = job => waLink(WORKSHOP_WHATSAPP,
-  `Hi Erik, it's ${job.customer || myName()} about my ${job.bike || 'bike'}${job.createdAt ? ` (booked in ${new Date(job.createdAt).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})})` : ''}. `);
+  `Hi Erik, it's ${job.customer || myName()} about my ${job.bike || 'bike'}${job.createdAt ? ` (booked in ${new Date(job.createdAt).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})})` : ''}.\n\n`);
 
 // How many card columns fit the screen
 const CARD_MIN = 420;   // narrowest a card may get on a computer before we drop a column
@@ -2968,7 +2969,7 @@ function custStoCard(s){
     ${invoicePanel(s)}
     <div class="jfoot">
       ${stored ? `<button class="btn small" data-act="sto-plan" data-id="${id}">📅 ${req ? 'Change collection date' : 'Plan to collect'}</button>` : ''}
-      ${WORKSHOP_WHATSAPP ? `<a class="btn small wa" href="${esc(waLink(WORKSHOP_WHATSAPP, `Hi Erik, it's ${s.customer || myName()} about my ${stoBike(s)} in storage. `))}" target="_blank" rel="noopener">${WA_ICON} WhatsApp Erik</a>` : ''}
+      ${WORKSHOP_WHATSAPP ? `<a class="btn small wa" href="${esc(waLink(WORKSHOP_WHATSAPP, `Hi Erik, it's ${s.customer || myName()} about my ${stoBike(s)} in storage.\n\n`))}" target="_blank" rel="noopener">${WA_ICON} WhatsApp Erik</a>` : ''}
       ${!stored ? `<button class="btn small ghost" data-act="sto-forget" data-id="${id}">Remove from this phone</button>` : ''}
     </div>
   </div>`;
