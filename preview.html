@@ -320,14 +320,23 @@
   html.light .toast.t-err{background:#c1272d;border-color:#8f1116;border-left-color:#ffd1d1}
   @keyframes toastin{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}
   @keyframes toastnudge{0%,100%{transform:translate(-50%,0)}25%{transform:translate(calc(-50% - 6px),0)}75%{transform:translate(calc(-50% + 6px),0)}}
-  #askdlg{border:2px solid var(--accent,#2f6fff);border-radius:16px;background:var(--panel);color:var(--text);padding:0;width:min(440px,calc(100vw - 32px));box-shadow:0 24px 70px rgba(0,0,0,.6)}
-  #askdlg.danger{border-color:#d33}
-  #askdlg::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
-  #askdlg .askf{margin:0;padding:20px 20px 16px}
-  #askdlg .askmsg{margin:0 0 14px;font-size:16px;font-weight:600;line-height:1.45;white-space:pre-line}
-  #askdlg .askin{width:100%;box-sizing:border-box;margin:0 0 14px;font-size:17px}
-  #askdlg .askbtns{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+  #askdlg{--ac:var(--brand,#2f6fff);border:1px solid color-mix(in srgb,var(--ac) 45%,var(--line));border-top:5px solid var(--ac);border-radius:16px;background:var(--panel);color:var(--text);
+    padding:0;width:min(440px,calc(100vw - 28px));box-shadow:0 28px 80px rgba(0,0,0,.65);animation:askin .18s ease-out}
+  #askdlg.danger{--ac:#d33}
+  @keyframes askin{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+  #askdlg::backdrop{background:rgba(0,0,0,.62);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+  #askdlg .askf{margin:0;padding:0!important}
+  #askdlg .askhead{display:flex;align-items:center;justify-content:space-between;padding:12px 18px 11px;border-bottom:1px solid var(--line);background:var(--panel2);border-radius:11px 11px 0 0}
+  #askdlg .askhead .logo{font-size:15px}
+  #askdlg .askbadge{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:900;color:#fff;background:var(--ac)}
+  #askdlg .askbody{padding:18px 20px 4px}
+  #askdlg .askmsg{margin:0 0 8px;font-size:17px;font-weight:700;line-height:1.4;white-space:pre-line}
+  #askdlg .askdet{margin:0 0 10px;font-size:14.5px;line-height:1.5;color:var(--muted);white-space:pre-line}
+  #askdlg .askin{width:100%;box-sizing:border-box;margin:6px 0 10px;font-size:17px}
+  #askdlg .askbtns{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;padding:10px 20px 18px}
+  #askdlg .askbtns .btn{min-height:42px;padding:9px 18px;font-size:15px;font-weight:600;border-radius:10px}
   #askdlg .dangerbtn{background:#d33;border-color:#d33;color:#fff}
+  html.light #askdlg{box-shadow:0 28px 80px rgba(0,0,0,.25)}
   .screenrow{padding:12px 0;border-top:1px solid var(--line)}
   .screenrow.new{background:#11183a;border-radius:10px;padding:12px 10px;border-top-color:transparent}
   .screenrow .srow{display:flex;gap:8px;align-items:center}
@@ -795,7 +804,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.23.15";
+const APP_VERSION = "2.23.16";
 const APP_BUILD   = "2026-12-01";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -862,6 +871,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.23.16","2 Dec","Nicer pop-up boxes: Enduroworx logo, headline and explanation, bigger buttons"],
   ["2.23.15","2 Dec","Parts & labour now sits above Notes and Photos on each job card"],
   ["2.23.14","2 Dec","✓ Invoice and ✓ Collect ask to confirm first, saying where the job goes next"],
   ["2.23.13","2 Dec","Card buttons on one row (✓ Invoice, ✓ Collect and ⋯ More on narrower cards)"],
@@ -1035,12 +1045,19 @@ function askBox({msg, value, input, ok = 'OK', danger = false, noCancel = false,
     let d = document.getElementById('askdlg');
     if(!d){ d = Object.assign(document.createElement('dialog'), {id: 'askdlg'}); document.body.appendChild(d); }
     d.className = danger ? 'danger' : '';
+    // headline = the question; anything after a blank line = the explanation under it
+    const [head, ...rest] = String(msg).split(/\n\s*\n/), detail = rest.join('\n\n');
+    const badge = danger ? '!' : input ? '✎' : noCancel ? 'i' : '?';
     d.innerHTML = `<form method="dialog" class="askf">
-      <p class="askmsg"></p>
-      ${input ? `<input class="in askin" ${numeric ? 'inputmode="decimal"' : ''} autocomplete="off">` : ''}
+      <div class="askhead"><div class="logo"><div class="lw">ENDURO<span class="b">WORX</span></div></div><span class="askbadge" aria-hidden="true">${badge}</span></div>
+      <div class="askbody">
+        <p class="askmsg"></p>${detail ? '<p class="askdet"></p>' : ''}
+        ${input ? `<input class="in askin" ${numeric ? 'inputmode="decimal"' : ''} autocomplete="off">` : ''}
+      </div>
       <div class="askbtns">${noCancel ? '' : '<button class="btn" value="no" type="submit">Cancel</button>'}
         <button class="btn ${danger ? 'dangerbtn' : 'primary'}" value="yes" type="submit"></button></div></form>`;
-    d.querySelector('.askmsg').textContent = msg;
+    d.querySelector('.askmsg').textContent = head;
+    if(detail) d.querySelector('.askdet').textContent = detail;
     d.querySelector('[value=yes]').textContent = ok;
     const inp = d.querySelector('.askin'); if(inp){ inp.value = value ?? ''; inp.onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); d.close('yes'); } }; }
     let done = false;
