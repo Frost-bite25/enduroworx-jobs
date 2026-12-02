@@ -878,6 +878,14 @@ html.light .collreq{background:#e3f6e9;border-color:#9fd6b0;color:#11632e}
 .lg-open{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
 .lg-open b{color:var(--accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 .lg-open:hover b{text-decoration-thickness:2px}
+
+/* ---- Merge / Split customers ---- */
+.calso{font-size:12.5px;opacity:.85}
+.cmore{display:inline-block} .cmore > summary{min-width:34px;text-align:center}
+.mglist{display:grid;gap:6px;max-height:46vh;overflow:auto;margin:10px 0}
+.mgrow{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:14px;line-height:1.35}
+.mgrow:has(input:checked){border-color:var(--accent);background:color-mix(in srgb, var(--accent) 10%, transparent)}
+.mgrow input{margin-top:3px;flex:0 0 auto}
 </style>
 </head>
 <body>
@@ -895,7 +903,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.25.0";
+const APP_VERSION = "2.26.0";
 const APP_BUILD   = "2026-12-02";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -977,6 +985,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.26.0","2 Dec","Customers: Merge two customer records, or Split one that holds two people (⋯ menu on each customer)"],
   ["2.25.0","2 Dec","Activity: tap a customer’s name to open the job. Photos: add PDFs (up to 2 MB)"],
   ["2.24.4","2 Dec","Privacy policy and Terms of use pages (needed for QuickBooks approval), linked at the bottom of the app"],
   ["2.24.3","2 Dec","Live app only uses QuickBooks once it’s linked to Erik’s books; until then ✓ Invoice offers “Mark invoiced only”"],
@@ -2295,6 +2304,7 @@ function describeChange(job, patch){
   const doneKeys = new Set(Object.keys(patch).filter(k => /^items\.[^.]+\.done$/.test(k)).map(k => k.split('.')[1]));
   for(const [k, v] of Object.entries(patch)){
     if(['updatedAt','collectedAt','invoicedAt','contactKey','sentToAccountsBy','jobNo','qbExportedBy','lastCustItem','qbInvoiceId','qbSentAt','qbSentBy','qbTotal','qbLink','qbMode'].includes(k)) continue;
+    if(k === 'custId'){ out.push(CUST_NOTE || 'Customer link changed'); continue; }
     if(k === 'qbInvoiceNo'){ out.push(`Sent to QuickBooks as invoice ${v}`); continue; }
     if(k === 'qbExportedAt'){ out.push('Exported to QuickBooks CSV'); continue; }
     if(/^media\.[^.]+\.deleted$/.test(k)){ out.push('Moved a photo to the bin'); continue; }
@@ -2540,39 +2550,119 @@ function jobList(jobs){
 
 /* ---------- Customers (staff) ---------- */
 const digits = s => String(s||'').replace(/\D/g,'');
-// Customers are built from the jobs themselves (email is the reference), plus anyone who registered under the old sign-in
+// Customers are built from the jobs (and stored bikes) themselves:
+//  1. Records that staff have linked by hand (Merge / Split on the Customers page) carry a custId and are grouped by it.
+//  2. Everything else is grouped by main cell number or email: records sharing either belong to the same customer.
+// Plus anyone who registered under the old sign-in.
 function customerList(){
-  const list = [], byKey = new Map();
-  const attach = (c, ks) => ks.forEach(k => { c.keys.add(k); byKey.set(k, c); });
-  // Stored bikes count as customers too
-  const jobs = [...Object.values(state.jobs), ...Object.values(state.storage||{})].sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
-  for(const j of jobs){
-    const ks = jobKeys(j); if(!ks.length) continue;
-    let c = ks.map(k => byKey.get(k)).find(Boolean);
-    if(!c){ c = {name:'', email:'', contactPhone:'', keys:new Set(), since:j.createdAt||0, last:-1}; list.push(c); }
-    attach(c, ks);
-    if((j.createdAt||0) >= c.last){ c.last = j.createdAt||0; c.name = j.customer || c.name; }
-    c.email ||= jobEmail(j); c.contactPhone ||= jobCell(j); c.cell2 ||= jobCell2(j);
+  const list = [], byKey = new Map(), byCid = new Map();
+  // records are taken oldest first, so the newest job's name, cell and email end up as the ones shown
+  const add = (c, r) => { c.recIds.add(r.id); c.last = r.createdAt||0; c.name = r.customer || c.name;
+    c.since = Math.min(c.since || Infinity, r.createdAt || Infinity); if(c.since === Infinity) c.since = 0;
+    const e = jobEmail(r), ph = jobCell(r), p2 = jobCell2(r);
+    if(e){ c.email = e; c.emails.add(e); } if(ph){ c.contactPhone = ph; c.cells.add(ph); } if(p2){ c.cell2 = p2; c.cells.add(p2); } };
+  const newC = (id, pinned) => { const c = {id, pinned, name:'', email:'', contactPhone:'', cell2:'', keys:new Set(), recIds:new Set(), cells:new Set(), emails:new Set(), since:0, last:-1}; list.push(c); return c; };
+  const recs = [...Object.values(state.jobs), ...Object.values(state.storage||{})].sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
+  for(const r of recs.filter(r => r.custId)){
+    let c = byCid.get(r.custId); if(!c){ c = newC(r.custId, true); byCid.set(r.custId, c); }
+    add(c, r); jobKeys(r).forEach(k => { c.keys.add(k); if(!byKey.has(k)) byKey.set(k, c); });
+  }
+  for(const r of recs.filter(r => !r.custId)){
+    const ks = jobKeys(r); if(!ks.length) continue;
+    let c = ks.map(k => byKey.get(k)).find(Boolean) || newC('k:' + ks[0], false);
+    add(c, r); ks.forEach(k => { c.keys.add(k); if(!byKey.get(k)?.pinned) byKey.set(k, c); });
   }
   for(const u of Object.values(state.users||{})){
     const ks = [u.email, u.phone, u.cell].map(normContact).filter(Boolean); if(!ks.length) continue;
     let c = ks.map(k => byKey.get(k)).find(Boolean);
-    if(!c){ c = {name:u.name||'', email:'', contactPhone:'', keys:new Set(), since:u.createdAt||0, last:-1}; list.push(c); }
-    attach(c, ks);
+    if(!c){ c = newC('k:' + ks[0], false); c.name = u.name || ''; c.since = u.createdAt || 0; }
+    ks.forEach(k => { c.keys.add(k); if(!byKey.has(k)) byKey.set(k, c); });
     c.name ||= u.name || ''; c.email ||= normContact(u.email||''); c.contactPhone ||= normContact(u.phone || u.cell || '');
   }
-  return list.map(c => ({...c, keys:[...c.keys]})).filter(c => !c.keys.some(k => STAFF_KEYS.includes(k)));
+  return list.map(c => ({...c, keys:[...c.keys], also:[...c.cells].filter(x => x !== c.contactPhone && x !== c.cell2).map(showContact).concat([...c.emails].filter(x => x !== c.email))}))
+    .filter(c => !c.keys.some(k => STAFF_KEYS.includes(k)));
 }
+const custById = cid => customerList().find(c => c.id === cid);
+const jobsOfC = c => Object.values(state.jobs).filter(j => c.recIds.has(j.id));
+const stoOfC  = c => Object.values(state.storage||{}).filter(s => c.recIds.has(s.id));
 const jobsFor = keys => Object.values(state.jobs).filter(j => jobKeys(j).some(k => keys.includes(k)));
+
+/* ---- Merge / Split customers (staff with the Customers tick) ---- */
+let CUST_NOTE = '';   // what the activity log says for a custId change
+async function relink(recs, cid, note){
+  CUST_NOTE = note;
+  try{ for(const r of recs){ if(r.custId === cid) continue;
+    await (state.storage?.[r.id] && !state.jobs[r.id] ? B().updateStorage(r.id, {custId:cid, ...touch()}) : B().updateJob(r.id, {custId:cid, ...touch()})); } }
+  finally{ CUST_NOTE = ''; }
+}
+const recLine = r => { const st = state.storage?.[r.id] && !state.jobs[r.id];
+  return `${st ? '🏠 Storage' : esc(jobNoOf(r) || 'Job')} · ${esc(r.bike || 'Bike')} · ${esc(st ? (isStored(r) ? 'In storage' : 'Collected') : (STATUSES[r.status]?.label || r.status || ''))}`
+    + ` <span class="muted">· ${esc(r.customer || '')}${jobCell(r) ? ` · ${esc(showContact(jobCell(r)))}` : ''}${jobEmail(r) ? ` · ${esc(jobEmail(r))}` : ''}</span>`; };
+function openMergeDialog(cid){
+  const me = custById(cid); if(!me) return;
+  const others = customerList().filter(c => c.id !== cid && (c.recIds.size)).sort((a,b) => (a.name||'').localeCompare(b.name||''));
+  const n = c => { const j = jobsOfC(c).length, st = stoOfC(c).length; return [j && `${j} job${j===1?'':'s'}`, st && `${st} stored`].filter(Boolean).join(' · ') || 'no jobs'; };
+  dlg.dataset.kind = 'merge';
+  dlg.innerHTML = `<div class="dbody">
+    <h2>Merge ${esc(me.name || 'customer')}</h2>
+    <p class="hint" style="margin-top:0">Pick the customer record that is really the same person. Their jobs and stored bikes will show together as one customer. Nothing else on the jobs changes, and you can split them again later.</p>
+    <input class="csearch mgsearch" type="search" placeholder="Search name, cell or email…" autocomplete="off">
+    <div class="mglist">${others.map(c => `<label class="mgrow" data-q="${esc([c.name, c.email, c.contactPhone, showContact(c.contactPhone), c.cell2].join(' ').toLowerCase())}">
+      <input type="radio" name="mg" value="${esc(c.id)}"><span><b>${esc(c.name || 'No name')}</b><br><span class="muted">${esc([c.contactPhone && showContact(c.contactPhone), c.email].filter(Boolean).join(' · '))} · ${esc(n(c))}</span></span></label>`).join('') || '<div class="empty">No other customers.</div>'}</div>
+    <div class="dfoot"><button class="btn" data-a="cancel">Cancel</button><button class="btn primary" data-a="merge" disabled>Merge</button></div></div>`;
+  dlg.showModal();
+  const q = dlg.querySelector('.mgsearch'), go = dlg.querySelector('[data-a=merge]');
+  q.oninput = () => { const t = q.value.trim().toLowerCase(), d = digits(t);
+    dlg.querySelectorAll('.mgrow').forEach(r => r.hidden = !!t && !r.dataset.q.includes(t) && !(d.length >= 3 && digits(r.dataset.q).includes(d.replace(/^0/, '')))); };
+  dlg.querySelector('.mglist').onchange = () => { const o = others.find(c => c.id === dlg.querySelector('input[name=mg]:checked')?.value);
+    go.disabled = !o; go.textContent = o ? `Merge with ${o.name || 'this customer'}` : 'Merge'; };
+  dlg.querySelector('.dbody').onclick = async ev => {
+    const a = ev.target.closest('[data-a]')?.dataset.a; if(!a) return;
+    if(a === 'cancel') return dlg.close();
+    const other = others.find(c => c.id === dlg.querySelector('input[name=mg]:checked')?.value); if(!other) return;
+    const target = me.pinned ? me.id : other.pinned ? other.id : uid();
+    const recs = [...jobsOfC(me), ...stoOfC(me), ...jobsOfC(other), ...stoOfC(other)];
+    go.disabled = true; go.textContent = 'Merging…';
+    try{ await relink(recs, target, `Customer merged: ${me.name || '?'} + ${other.name || '?'}`); dlg.close(); toast(`Merged: ${recs.length} record${recs.length===1?'':'s'} now show as one customer`); }
+    catch(e){ toast('Could not merge: ' + friendlyError(e)); go.disabled = false; go.textContent = 'Merge'; }
+  };
+}
+function openSplitDialog(cid){
+  const me = custById(cid); if(!me) return;
+  const recs = [...jobsOfC(me), ...stoOfC(me)].sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+  dlg.dataset.kind = 'split';
+  dlg.innerHTML = `<div class="dbody">
+    <h2>Split ${esc(me.name || 'customer')}</h2>
+    <p class="hint" style="margin-top:0">Tick the jobs and stored bikes that belong to <b>someone else</b>. They’ll become a separate customer. Use this when two people share a cell number or email.</p>
+    <div class="mglist">${recs.map(r => `<label class="mgrow"><input type="checkbox" value="${esc(r.id)}"><span>${recLine(r)}</span></label>`).join('')}</div>
+    <div class="dfoot"><button class="btn" data-a="cancel">Cancel</button><button class="btn primary" data-a="split" disabled>Split off</button></div></div>`;
+  dlg.showModal();
+  const go = dlg.querySelector('[data-a=split]');
+  const picked = () => [...dlg.querySelectorAll('.mglist input:checked')].map(i => i.value);
+  dlg.querySelector('.mglist').onchange = () => { const n = picked().length;
+    go.disabled = !n || n === recs.length; go.textContent = !n ? 'Split off' : n === recs.length ? 'Leave at least one' : `Split off ${n} record${n===1?'':'s'}`; };
+  dlg.querySelector('.dbody').onclick = async ev => {
+    const a = ev.target.closest('[data-a]')?.dataset.a; if(!a) return;
+    if(a === 'cancel') return dlg.close();
+    const ids = new Set(picked()); if(!ids.size || ids.size === recs.length) return;
+    const away = recs.filter(r => ids.has(r.id)), stay = recs.filter(r => !ids.has(r.id));
+    go.disabled = true; go.textContent = 'Splitting…';
+    try{
+      await relink(away, uid(), `Split off from ${me.name || 'customer'} as a separate customer`);
+      await relink(stay, me.pinned ? me.id : uid(), `Kept with ${me.name || 'customer'} (split)`);
+      dlg.close(); toast(`Split: ${away.length} record${away.length===1?'':'s'} now a separate customer`);
+    }catch(e){ toast('Could not split: ' + friendlyError(e)); go.disabled = false; }
+  };
+}
 
 function renderCustomers(){
   const q = (state.drafts.csearch || '').trim().toLowerCase(), qd = digits(q);
   let list = customerList();
-  if(q) list = list.filter(c => (c.name||'').toLowerCase().includes(q) || (c.email||'').includes(q)
-      || (qd.length >= 3 && [c.contactPhone, c.cell2].filter(Boolean).some(ph => digits(ph).includes(qd) || ('0' + digits(ph).slice(2)).includes(qd))));
+  if(q) list = list.filter(c => (c.name||'').toLowerCase().includes(q) || [c.email, ...c.emails].some(e => (e||'').includes(q))
+      || (qd.length >= 3 && [c.contactPhone, c.cell2, ...c.cells].filter(Boolean).some(ph => digits(ph).includes(qd) || ('0' + digits(ph).slice(2)).includes(qd))));
   // Status filter chips: based on the customer's open jobs
   const statusOf = c => {
-    const js = jobsFor(c.keys), open = js.filter(isOpen), st = stoFor(c.keys).some(isStored);
+    const js = jobsOfC(c), open = js.filter(isOpen), st = stoOfC(c).some(isStored);
     return new Set([...open.map(j => j.status), open.length ? 'in_shop' : st ? '' : 'no_bike', ...(st ? ['storage'] : []), ...(js.some(j => TO_INVOICE.includes(j.status)) ? ['to_invoice'] : [])]);
   };
   const FILTERS = [['all','All'],['to_invoice','To invoice'],['in_shop','Bike in workshop'],['storage','Bike in storage'],['ready','Ready for collection'],['awaiting','Invoiced, awaiting collection'],['waiting_parts','Waiting for parts'],
@@ -2587,11 +2677,14 @@ function renderCustomers(){
   const regCount = tagged.length;
   const asList = state.view.customers === 'list';
   const rows = list.map(c => {
-    const js = jobsFor(c.keys), openJobs = js.filter(isOpen), open = openJobs.length;
-    const stos = stoFor(c.keys), nSto = stos.filter(isStored).length;
+    const js = jobsOfC(c), openJobs = js.filter(isOpen), open = openJobs.length;
+    const stos = stoOfC(c), nSto = stos.filter(isStored).length, nRec = js.length + stos.length;
+    const mgMenu = can('customers') ? `<details class="xmenu more cmore"><summary class="btn small ghost" title="Merge or split this customer">⋯</summary><div class="xlist">
+        <button data-act="cust-merge" data-cid="${esc(c.id)}">🔗 Merge with another customer…</button>
+        ${nRec > 1 ? `<button data-act="cust-split" data-cid="${esc(c.id)}">✂️ Split into two customers…</button>` : ''}</div></details>` : '';
     const pills = [...new Set(openJobs.map(j => j.status))].map(st => `<span class="spill mini s-${st}">${esc(STATUSES[st]?.label||st)}</span>`).join('')
       + (nSto ? `<span class="spill mini s-storage">In storage${nSto > 1 ? ` ×${nSto}` : ''}</span>` : '');
-    const stoBtns = (stos.length ? `<button class="btn small" data-act="sto-cust" data-keys="${esc(c.keys.join('|'))}" data-name="${esc(c.name||'')}">Storage</button>` : '')
+    const stoBtns = (stos.length ? `<button class="btn small" data-act="sto-cust" data-cid="${esc(c.id)}" data-name="${esc(c.name||'')}">Storage</button>` : '')
       + `<button class="btn small" data-act="sto-cust-new" data-email="${esc(c.email||'')}" data-cell="${esc(c.contactPhone||'')}" data-cell2="${esc(c.cell2||'')}" data-name="${esc(c.name||'')}">+ Store</button>`;
     const isStaffRow = c.keys.some(k => STAFF_KEYS.includes(k));
     const ph = c.contactPhone, wa = digits(ph);
@@ -2604,23 +2697,25 @@ function renderCustomers(){
       <div class="cl-jobs">${js.length ? `<b>${open}</b> open · ${js.length} total` : '<span class="muted">No jobs</span>'}${nSto ? `<br><span class="muted">${nSto} in storage</span>` : ''}</div>
       <div class="cl-acts">
         ${ph?`<a class="btn small wa" href="${esc(waLink(ph, `Hi ${firstName(c.name)}, `))}" target="_blank" rel="noopener" title="WhatsApp">${WA_ICON}</a>`:`<span class="btn small wa ph" aria-hidden="true">${WA_ICON}</span>`}
-        ${js.length?`<button class="btn small" data-act="cust-jobs" data-keys="${filterKey}" data-name="${esc(c.name||'')}">Jobs</button>`:'<span class="btn small ph" aria-hidden="true">Jobs</span>'}
-        ${stos.length?`<button class="btn small" data-act="sto-cust" data-keys="${esc(c.keys.join('|'))}" data-name="${esc(c.name||'')}">Storage</button>`:'<span class="btn small ph" aria-hidden="true">Storage</span>'}
+        ${js.length?`<button class="btn small" data-act="cust-jobs" data-cid="${esc(c.id)}" data-name="${esc(c.name||'')}">Jobs</button>`:'<span class="btn small ph" aria-hidden="true">Jobs</span>'}
+        ${stos.length?`<button class="btn small" data-act="sto-cust" data-cid="${esc(c.id)}" data-name="${esc(c.name||'')}">Storage</button>`:'<span class="btn small ph" aria-hidden="true">Storage</span>'}
         <button class="btn small" data-act="cust-book" data-email="${esc(c.email||'')}" data-cell="${esc(c.contactPhone||'')}" data-cell2="${esc(c.cell2||'')}" data-name="${esc(c.name||'')}">+ Book</button>
+        ${mgMenu}
         <button class="btn small" data-act="sto-cust-new" data-email="${esc(c.email||'')}" data-cell="${esc(c.contactPhone||'')}" data-cell2="${esc(c.cell2||'')}" data-name="${esc(c.name||'')}">+ Store</button>
       </div></div>`;
     return `<div class="cust">
       <div class="chead"><b>${esc(c.name || 'No name yet')}</b>
         ${isStaffRow?'<span class="tag">STAFF</span>':''}${pills}</div>
       <div class="cmeta">${[c.email, ph && ('0' + digits(ph).slice(2)).replace(/^(\d{3})(\d{3})(\d+)$/,'$1 $2 $3'), c.cell2 && showContact(c.cell2)].filter(Boolean).map(esc).join(' · ')}</div>
+      ${c.also.length ? `<div class="cmeta calso">Also used: ${c.also.map(esc).join(' · ')}</div>` : ''}
       <div class="cmeta">${c.since ? `Customer since ${esc(new Date(c.since).toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric'}))} · ` : ''}${
         js.length ? `<b style="color:var(--text)">${open}</b> open · ${js.length} job${js.length===1?'':'s'} in total` : 'No jobs yet'}${nSto ? ` · <b style="color:var(--text)">${nSto}</b> in storage` : ''}</div>
       <div class="clinks">
         ${ph?`<a class="btn small" href="tel:${esc(ph)}">Call</a><a class="btn small wa" href="${esc(waLink(ph, `Hi ${firstName(c.name)}, `))}" target="_blank" rel="noopener">${WA_ICON} WhatsApp</a>`:''}
         ${c.email?`<a class="btn small" href="mailto:${esc(c.email)}">Email</a>`:''}
-        ${js.length?`<button class="btn small" data-act="cust-jobs" data-keys="${filterKey}" data-name="${esc(c.name||'')}">View jobs</button>`:''}
+        ${js.length?`<button class="btn small" data-act="cust-jobs" data-cid="${esc(c.id)}" data-name="${esc(c.name||'')}">View jobs</button>`:''}
         <button class="btn small" data-act="cust-book" data-email="${esc(c.email||'')}" data-cell="${esc(c.contactPhone||'')}" data-cell2="${esc(c.cell2||'')}" data-name="${esc(c.name||'')}">+ Book in</button>
-        ${stoBtns}
+        ${stoBtns}${mgMenu}
       </div>
     </div>`;
   }).join('');
@@ -2773,8 +2868,8 @@ function binView(list){
 }
 function renderBoard(){
   if(state.staff && PAGE_PERM[state.page] && !PAGE_PERM[state.page].some(can)) state.page = 'jobs';
-  const F = state.jobFilter;
-  const all = Object.values(state.jobs).filter(j => !F || jobKeys(j).some(k => F.keys.includes(k)));
+  const F = state.jobFilter, FC = F && (custById(F.cid) || {recIds:new Set(F.ids)});
+  const all = Object.values(state.jobs).filter(j => !F || FC.recIds.has(j.id));
   const open = all.filter(j => state.staff ? WORK_STATUSES.includes(j.status) : isOpen(j)).sort(byDue);
   // Staff: "To invoice" = finished (ready or collected) but not yet invoiced, oldest first
   const toInvoice = all.filter(j => TO_INVOICE.includes(j.status)).sort((a,b) => (a.collectedAt||a.updatedAt||0) - (b.collectedAt||b.updatedAt||0));
@@ -3149,8 +3244,8 @@ function renderStorage(){
   const q = (state.drafts.ssearch || '').trim().toLowerCase(), qd = digits(q);
   const match = s => !q || [s.customer, s.bike, s.reg, s.vin, s.bay, s.colour, jobEmail(s)].join(' ').toLowerCase().includes(q)
     || (qd.length >= 3 && [jobCell(s), jobCell2(s)].filter(Boolean).some(ph => digits(ph).includes(qd) || ('0' + digits(ph).slice(2)).includes(qd)));
-  const SC = state.stoCust;
-  const all = Object.values(state.storage).filter(s => !SC || jobKeys(s).some(k => SC.keys.includes(k))), stored = all.filter(isStored), out = all.filter(s => !isStored(s));
+  const SC = state.stoCust, SCC = SC && (custById(SC.cid) || {recIds:new Set(SC.ids)});
+  const all = Object.values(state.storage).filter(s => !SC || SCC.recIds.has(s.id)), stored = all.filter(isStored), out = all.filter(s => !isStored(s));
   const tab = state.stoTab === 'out' ? 'out' : 'stored', f = state.stoFilter || 'all';
   const base = tab === 'out' ? out : stored;
   const isDue = s => stoDue(s).length > 0, isReq = s => !!(isStored(s) && s.collectReq && !s.collectReq.seen), hasTodo = s => stoOpenTasks(s).length > 0;
@@ -4459,9 +4554,12 @@ app.addEventListener('click', async e => {
     case 'job-status': state.jobStatus = b.dataset.f; render(); break;
     case 'cust-filter': state.custFilter = b.dataset.f; render(); break;
     case 'clear-filter': state.jobFilter = null; render(); break;
+    case 'cust-merge': openMergeDialog(b.dataset.cid); b.closest('details')?.removeAttribute('open'); break;
+    case 'cust-split': openSplitDialog(b.dataset.cid); b.closest('details')?.removeAttribute('open'); break;
     case 'cust-jobs': {
-      const keys = b.dataset.keys.split('|'), js = jobsFor(keys);
-      state.jobFilter = {keys, name:b.dataset.name}; state.page = 'jobs'; state.jobStatus = 'all'; state.invStatus = 'all';
+      const c = custById(b.dataset.cid); if(!c) break;
+      const js = jobsOfC(c);
+      state.jobFilter = {cid:c.id, ids:[...c.recIds], name:b.dataset.name}; state.page = 'jobs'; state.jobStatus = 'all'; state.invStatus = 'all';
       state.tab = js.some(j => WORK_STATUSES.includes(j.status)) || !state.staff ? 'open'
         : js.some(j => [...TO_INVOICE, 'awaiting'].includes(j.status)) ? 'toinvoice' : 'closed';
       render(); window.scrollTo(0,0); break; }
@@ -4518,9 +4616,9 @@ app.addEventListener('click', async e => {
     case 'sto-new': openStoDialog(); break;
     case 'sto-cust-new': openStoDialog(null, {customer:b.dataset.name, email:b.dataset.email, cell:b.dataset.cell, cell2:b.dataset.cell2||''}); break;
     case 'sto-cust': {
-      const keys = b.dataset.keys.split('|');
-      state.stoCust = {keys, name:b.dataset.name}; state.page = 'storage'; state.stoFilter = 'all'; state.drafts.ssearch = '';
-      state.stoTab = stoFor(keys).some(isStored) ? 'stored' : 'out';
+      const c = custById(b.dataset.cid); if(!c) break;
+      state.stoCust = {cid:c.id, ids:[...c.recIds], name:b.dataset.name}; state.page = 'storage'; state.stoFilter = 'all'; state.drafts.ssearch = '';
+      state.stoTab = stoOfC(c).some(isStored) ? 'stored' : 'out';
       render(); window.scrollTo(0,0); break; }
     case 'sto-cust-clear': state.stoCust = null; render(); break;
     case 'sto-edit': if(state.storage[id]) openStoDialog(state.storage[id]); break;
