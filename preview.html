@@ -826,7 +826,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.23.21";
+const APP_VERSION = "2.23.22";
 const APP_BUILD   = "2026-12-01";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -893,6 +893,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.23.22","2 Dec","WhatsApp messages easier to read: a blank line between the message, total, invoice link and bike link"],
   ["2.23.21","2 Dec","Export menu on every finished job (incl. invoiced and completed): view the QuickBooks invoice, send it to the customer, or send an invoiced job to QuickBooks"],
   ["2.23.20","2 Dec","Invoices for customers: QuickBooks PDF link on their job card and storage invoices, sent with the WhatsApp message after invoicing; Export → 📄 Invoice PDF / 📲 Send invoice"],
   ["2.23.19","2 Dec","✓ Invoice now sends the invoice to QuickBooks and marks it invoiced in one step (jobs and storage); new status “Invoiced, collected”"],
@@ -2487,13 +2488,14 @@ function phoneForJob(job){
 function waMessageFor(job){
   const s = stats(job), hi = `Hi ${firstName(job.customer)}`, bike = job.bike ? `your ${job.bike}` : 'your bike';
   const done = s.items.filter(i => i.done).map(i => i.text), todo = s.items.filter(i => !i.done).map(i => i.text);
-  const total = s.invoice ? `\nTotal: ${money(s.invoice)}${s.labourTotal && s.partsTotal ? ` (labour ${money(s.labourTotal)} + parts ${money(s.partsTotal)})` : ''}`
-    : s.est ? `\nEstimated total: ${money(s.est)}` : '';
-  const sign = `\n– Enduroworx Plettenberg Bay`, track = `${jobNoOf(job) ? `\nJob no: ${jobNoOf(job)}` : ''}\nFollow your bike here: ${jobUrl(job.id)}`;
-  const pdf = qbPdfOf(job), inv = pdf ? `\nYour invoice ${qbSentOf(job)?.qbInvoiceNo || ''}: ${pdf}` : '';
+  const total = s.invoice ? `\n\nTotal: ${money(s.invoice)}${s.labourTotal && s.partsTotal ? ` (labour ${money(s.labourTotal)} + parts ${money(s.partsTotal)})` : ''}`
+    : s.est ? `\n\nEstimated total: ${money(s.est)}` : '';
+  // a blank line between each part, so the message reads easily on a phone
+  const sign = `\n\n– Enduroworx Plettenberg Bay`, track = `\n\n${jobNoOf(job) ? `Job no: ${jobNoOf(job)}\n` : ''}Follow your bike here: ${jobUrl(job.id)}`;
+  const pdf = qbPdfOf(job), inv = pdf ? `\n\nYour invoice ${qbSentOf(job)?.qbInvoiceNo || ''}: ${pdf}` : '';
   switch(job.status){
     case 'ready':
-      return `${hi}, ${bike} is ready for collection 🏍️${done.length ? `\nWork done: ${done.join(', ')}.` : ''}${s.parts.length ? `\nParts used: ${s.parts.map(p => `${(+p.qty||1) > 1 ? (+p.qty)+'× ' : ''}${p.name}`).join(', ')}.` : ''}${total}${track}${sign}`;
+      return `${hi}, ${bike} is ready for collection 🏍️${done.length || s.parts.length ? '\n' : ''}${done.length ? `\nWork done: ${done.join(', ')}.` : ''}${s.parts.length ? `\nParts used: ${s.parts.map(p => `${(+p.qty||1) > 1 ? (+p.qty)+'× ' : ''}${p.name}`).join(', ')}.` : ''}${total}${track}${sign}`;
     case 'waiting_parts':
       return `${hi}, quick update on ${bike}: we're waiting for parts${todo.length ? ` for ${todo.join(', ')}` : ''}. We'll let you know as soon as they arrive.${track}${sign}`;
     case 'in_progress':
@@ -2502,8 +2504,8 @@ function waMessageFor(job){
       return pdf ? `${hi}, here's your invoice for ${bike}. The bike is ready to collect.${total}${inv}${track}${sign}`
         : `${hi}, your invoice for ${bike} is on its way, and the bike is ready to collect.${total}${track}${sign}`;
     case 'invoiced':
-      return pdf ? `${hi}, here's your invoice for ${bike}.${total}${inv}\nThanks for riding with us! 🏍️${sign}`
-        : `${hi}, your invoice for ${bike} is on its way.${total} Thanks for riding with us! 🏍️${sign}`;
+      return pdf ? `${hi}, here's your invoice for ${bike}.${total}${inv}\n\nThanks for riding with us! 🏍️${sign}`
+        : `${hi}, your invoice for ${bike} is on its way.${total}\n\nThanks for riding with us! 🏍️${sign}`;
     case 'collected':
       return `${hi}, thanks for bringing ${bike} to Enduroworx. Enjoy the ride! 🏍️${sign}`;
     default:
@@ -2519,7 +2521,7 @@ function openNotify(job){
   dlg.innerHTML = `<div class="dbody">
     <h2>Let ${esc(firstName(job.customer))} know?</h2>
     <p class="hint" style="margin-top:0">${esc(job.customer||'')}${jobNoOf(job) ? ` · ${jobNoOf(job)}` : ''} is now <b>${esc(label)}</b>. Check the message, then send it from your own WhatsApp.</p>
-    <textarea class="in nmsg" rows="8">${esc(waMessageFor(job))}</textarea>
+    <textarea class="in nmsg" rows="12">${esc(waMessageFor(job))}</textarea>
     <div class="accbtns">
       ${cell ? `<button class="btn wa" data-a="wa" data-to="${esc(cell)}">${WA_ICON} WhatsApp${jobCell2(job) ? ` ${esc(showContact(cell))}` : ''}</button>` : ''}
       ${cell && jobCell2(job) ? `<button class="btn wa" data-a="wa" data-to="${esc(jobCell2(job))}">${WA_ICON} WhatsApp ${esc(showContact(jobCell2(job)))}</button>` : ''}
@@ -2887,7 +2889,7 @@ function stoSendInvoice(s, key){
   s = state.storage[s.id] || s;
   const q = stoQbOf(s, key); if(!q?.pdf) return;
   const text = `Hi ${firstName(s.customer)}, here's your invoice for storing your ${stoBike(s)}, ${monthLabel(key)}: ${money(q.total)}.`
-    + `\nYour invoice ${q.no}: ${q.pdf}\nYour bike: ${storeUrl(s.id)}\n– ${SHOP_NAME}`;
+    + `\n\nYour invoice ${q.no}: ${q.pdf}\n\nYour bike: ${storeUrl(s.id)}\n\n– ${SHOP_NAME}`;
   stoMsgDialog(s, `Send ${firstName(s.customer)} the invoice?`, `Storage invoice <b>${esc(q.no)}</b> for ${esc(monthLabel(key))} (${money(q.total)}).`,
     text, `Invoice ${q.no} – storage ${monthLabel(key)}`);
 }
@@ -3113,7 +3115,7 @@ function stoMsgDialog(s, title, intro, text, subject, onSent){
   dlg.innerHTML = `<div class="dbody">
     <h2>${esc(title)}</h2>
     <p class="hint" style="margin-top:0">${intro}</p>
-    <textarea class="in nmsg" rows="8">${esc(text)}</textarea>
+    <textarea class="in nmsg" rows="12">${esc(text)}</textarea>
     <div class="accbtns">
       ${cell ? `<button class="btn wa" data-a="wa" data-to="${esc(cell)}">${WA_ICON} WhatsApp${cell2 ? ` ${esc(showContact(cell))}` : ''}</button>` : ''}
       ${cell && cell2 ? `<button class="btn wa" data-a="wa" data-to="${esc(cell2)}">${WA_ICON} WhatsApp ${esc(showContact(cell2))}</button>` : ''}
@@ -3134,7 +3136,7 @@ function stoMsgDialog(s, title, intro, text, subject, onSent){
 function stoWelcome(s){
   const text = `Hi ${firstName(s.customer)}, your ${stoBike(s)} is now in storage with us (in on ${fmtD(s.dateIn, true)}).`
     + ` Storage is ${money(s.fee || 0)} a month, invoiced monthly from the date in.`
-    + `\nYou can see your bike, its photos and invoices here, and let us know when you want to collect it: ${storeUrl(s.id)}\n– ${SHOP_NAME}`;
+    + `\n\nYou can see your bike, its photos and invoices here, and let us know when you want to collect it: ${storeUrl(s.id)}\n\n– ${SHOP_NAME}`;
   stoMsgDialog(s, `Send ${firstName(s.customer)} their link?`, `${esc(s.customer || '')} · ${esc(stoBike(s))}. Check the message, then send it from your own WhatsApp.`,
     text, `Your ${s.bike || 'bike'} is in storage – ${SHOP_NAME}`,
     via => act(() => B().updateStorage(s.id, {welcomed:{t:Date.now(), by:myName(), via}, ...touch()})));
@@ -3144,7 +3146,7 @@ function stoRemind(s, key){
   const ex = stoExtras(s), exT = stoExtrasTotal(s);
   const text = `Hi ${firstName(s.customer)}, a reminder that storage for your ${stoBike(s)} for ${perLabel(p)} is ${money(s.fee || 0)}`
     + (ex.length ? `, plus ${ex.map(t => `${t.text} (${money(+t.price)})`).join(', ')}: ${money((+s.fee || 0) + exT)} in total` : '') + `. The invoice will follow shortly.`
-    + `\nYour bike: ${storeUrl(s.id)}\n– ${SHOP_NAME}`;
+    + `\n\nYour bike: ${storeUrl(s.id)}\n\n– ${SHOP_NAME}`;
   stoMsgDialog(s, `Remind ${firstName(s.customer)}?`, `Storage for <b>${esc(monthLabel(p.from))}</b> (${esc(perLabel(p))}).`,
     text, `Storage ${monthLabel(p.from)} – ${stoBike(s)}`,
     via => act(() => B().updateStorage(s.id, {[`reminded.${key}`]:{t:Date.now(), by:myName(), via}, ...touch()})));
