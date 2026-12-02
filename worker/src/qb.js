@@ -7,6 +7,9 @@
 //                                 title?, note?}   (title/note: storage invoices, e.g. "Storage Nov 2026 · KTM 690")
 //                       -> creates the invoice (and the customer if new). Safe to repeat: an existing invoice with the
 //                          same number (EW-1001, or a storage number like ST2611-K7F3Q2) is returned instead of a second one.
+//  POST /qb/pdf        (staff)  {id, docNumber} -> {url}: QuickBooks' own PDF of the invoice (Erik's invoice style:
+//                                 logo, bank details), kept at a fixed unguessable /m/inv/... address for the customer.
+//                                 Calling it again refreshes the same address with the latest copy.
 //  GET  /qb/items       (staff)  the products/services list from the nightly sync
 //  POST /qb/sync        (staff)  sync the products/services list now
 //  Cron: the 23:30 run syncs the products list (01:30 retries only if 23:30 didn't work).
@@ -61,6 +64,7 @@ export async function handleQb(req, env, url, cors, verifyStaff) {
   if (m === 'GET' && p === '/qb/status') return json(await status(env), 200, cors);
   if (m === 'POST' && p === '/qb/disconnect') return json(await disconnect(env), 200, cors);
   if (m === 'POST' && p === '/qb/invoice') return json(await createInvoice(req, env, who), 200, cors);
+  if (m === 'POST' && p === '/qb/pdf') return json(await invoicePdf(req, env, url), 200, cors);
   if (m === 'GET' && p === '/qb/items') {
     const o = await env.MEDIA.get(ITEMS_KEY);
     return json(o ? await o.json() : {syncedAt: 0, items: []}, 200, cors);
@@ -288,6 +292,31 @@ async function createInvoice(req, env, who) {
     // If custom transaction numbers are off in QuickBooks, it gives its own number instead of EW-1001
     ...(made.DocNumber !== docNo ? {warning: `QuickBooks numbered this invoice ${made.DocNumber || '(blank)'}, not ${docNo}. Turn on "Custom transaction numbers" in QuickBooks (Settings → Account and settings → Sales).`} : {}),
   };
+}
+
+// ---------- Invoice PDF for the customer ----------
+// The address comes from a keyed hash of the invoice id, so it can't be guessed and stays the same when refreshed.
+async function invoicePdf(req, env, url) {
+  let b;
+  try { b = await req.json(); } catch (e) { throw fail('Bad request', 400); }
+  const id = String(b.id || ''), doc = String(b.docNumber || '');
+  if (!/^\d{1,20}$/.test(id)) throw fail('Bad invoice id', 400);
+  if (!/^[A-Za-z0-9-]{1,24}$/.test(doc)) throw fail('Bad invoice number', 400);
+  const c = cfg(env), conn = await getConn(env, c);
+  const pdf = await pdfCall(env, c, conn, id);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', await hmacKey(c), enc(`invoice-pdf:${conn.realmId}:${id}`)));
+  const key = `inv/${[...sig.slice(0, 18)].map(x => x.toString(16).padStart(2, '0')).join('')}/${doc}.pdf`;
+  await env.MEDIA.put(key, pdf, {httpMetadata: {contentType: 'application/pdf', cacheControl: 'no-cache', contentDisposition: `inline; filename="${doc}.pdf"`}});
+  return {url: `${url.origin}/m/${key}`, at: Date.now()};
+}
+async function pdfCall(env, c, conn, id, retried) {
+  const r = await fetch(`${c.api}/v3/company/${conn.realmId}/invoice/${id}/pdf?minorversion=${MINOR}`,
+    {headers: {Authorization: `Bearer ${conn.access}`, Accept: 'application/pdf'}});
+  if (r.status === 401 && !retried) { await refresh(env, c, conn); return pdfCall(env, c, conn, id, true); }
+  if (!r.ok) throw fail(`QuickBooks couldn't make the invoice PDF (${r.status})`, 502);
+  const buf = await r.arrayBuffer();
+  if (!buf.byteLength) throw fail('QuickBooks sent an empty PDF', 502);
+  return buf;
 }
 
 // QuickBooks product for each line kind: labour -> "Labour", part -> "Bike Parts", storage -> "Storage"
