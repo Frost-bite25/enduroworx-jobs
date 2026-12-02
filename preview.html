@@ -103,6 +103,16 @@
   .plink{background:none;border:0;padding:0;text-align:left;font-size:14px}
   .pnum{display:flex;gap:6px;align-items:center;white-space:nowrap} .pq{color:var(--muted);font-size:13px}
   .padd{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-top:1px solid var(--line)}
+  /* QuickBooks list: a ▾ in the box, and the app's own dropdown */
+  input.pn.hasq{padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:12px 8px}
+  .qbsug{position:fixed;z-index:9000;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--panel);color:var(--text);border:2px solid var(--accent,#2f6fff);border-radius:12px;box-shadow:0 16px 44px rgba(0,0,0,.55);padding:4px}
+  .qbsug[hidden]{display:none}
+  .qbsug .sh{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:6px 10px 4px}
+  .qbsug button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:8px;color:inherit;font:inherit;font-size:15px;padding:11px 10px;cursor:pointer;min-height:44px}
+  .qbsug button:hover,.qbsug button.on{background:var(--panel2)}
+  .qbsug .sn{font-weight:600} .qbsug .sp{color:var(--muted);font-size:13px;white-space:nowrap}
+  .qbsug .sx{padding:10px;color:var(--muted);font-size:14px}
+  html.light .qbsug{box-shadow:0 16px 44px rgba(0,0,0,.2)}
   .padd input,.padd select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 9px;font-size:15px;min-width:0}
   .padd .paddh{flex:1 1 100%;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
   .plab .ptype{font-size:12px;font-weight:700;color:var(--muted)} .ptotals .pest{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:2px}
@@ -158,6 +168,19 @@
     .cl-name{grid-area:name} .cl-acts{grid-area:acts} .cl-email{grid-area:email;font-size:13px} .cl-cell{grid-area:cell;font-size:13px} .cl-jobs{grid-area:jobs;font-size:13px;text-align:right}
   }
   .jfoot .jbreak{flex-basis:100%;height:0;margin-bottom:-8px}
+  .jfoot .xmenu.more{margin-left:auto;display:flex}
+  .jfoot{container-type:inline-size;container-name:jfoot}
+  .jfoot .shl{display:none}
+  @container jfoot (max-width: 560px){
+    .jfoot .lgl{display:none} .jfoot .shl{display:inline}
+    .jfoot .morebtn{min-width:38px;justify-content:center;font-weight:900;letter-spacing:1px}
+  }
+  @media (max-width:500px){ .job .jfoot{gap:8px 6px} }
+  @container jfoot (max-width: 380px){
+    .jfoot .btn.small, .jfoot summary.btn.small{padding-left:9px;padding-right:9px}
+    .jfoot .xmenu:not(.more) ~ .wa .wan, .jfoot .wa:has(~ .xmenu:not(.more)) .wan{display:none}
+  }
+  .jfoot .morebtn{font-weight:700}
   .jfoot .histbtn{margin-left:auto;color:var(--muted)} .jfoot .histbtn.on{color:var(--text)}
   .histbtn .hn{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--panel2);font-size:11px;line-height:18px;text-align:center}
   .histbox{border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
@@ -772,7 +795,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.23.11";
+const APP_VERSION = "2.23.13";
 const APP_BUILD   = "2026-12-01";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -839,6 +862,8 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.23.13","2 Dec","Card buttons on one row (✓ Invoice, ✓ Collect and ⋯ More on narrower cards)"],
+  ["2.23.12","2 Dec","QuickBooks product and service list opens on tap (works on iPhone); Edit, Link and History in one More menu on each card"],
   ["2.23.11","1 Dec","Card sections stand out more: Notes (amber) and Photos (blue) in their own colour; Parts & labour, Tasks and Invoices with a firmer outline and fill"],
   ["2.23.10","1 Dec","Stored-bike card on phones: invoice buttons in a 2 × 2 grid, Tasks heading no longer squashed"],
   ["2.23.9","1 Dec","Light/dark toggle lined up with the buttons at the top right"],
@@ -1592,13 +1617,10 @@ function jobCard(job){
     ${partsPanel(job, s)}
     <div class="jfoot">
       ${staff
-        ? (phoneForJob(job) ? `<button class="btn small wa" data-act="notify" data-id="${id}">${WA_ICON} WhatsApp ${esc(firstName(job.customer))}</button>` : '')
+        ? (phoneForJob(job) ? `<button class="btn small wa" data-act="notify" data-id="${id}" title="WhatsApp ${esc(firstName(job.customer))}">${WA_ICON} <span class="lgl">WhatsApp </span><span class="wan">${esc(firstName(job.customer))}</span></button>` : '')
         : (WORKSHOP_WHATSAPP ? `<a class="btn small wa" href="${esc(waToWorkshop(job))}" target="_blank" rel="noopener">${WA_ICON} WhatsApp Erik</a>` : '')}
-      <button class="btn small ghost" data-act="edit-job" data-id="${id}">Edit</button>
-      <button class="btn small ghost" data-act="copy-job-link" data-id="${id}" title="Copy this job's private link">Link</button>
-      ${!staff && !isOpen(job) ? `<button class="btn small ghost" data-act="forget" data-id="${id}">Remove from this phone</button>` : ''}
       ${staff && TO_INVOICE.includes(job.status) ? `<details class="xmenu">
-          <summary class="btn small acc">${job.sentToAccountsAt || job.qbExportedAt || qbSentOf(job) ? '✓ ' : ''}Export ▾</summary>
+          <summary class="btn small acc">${job.sentToAccountsAt || job.qbExportedAt || qbSentOf(job) ? '✓ ' : ''}Export<span class="lgl"> ▾</span></summary>
           <div class="xlist">
             ${qbSentOf(job) ? `<button data-act="xport" data-k="qbopen" data-id="${id}">📗 Open in QuickBooks</button>`
                             : `<button data-act="xport" data-k="qbsend" data-id="${id}">📗 Send to QuickBooks</button>`}
@@ -1609,13 +1631,15 @@ function jobCard(job){
             ${navigator.share ? `<button data-act="xport" data-k="share" data-id="${id}">📤 Share…</button>` : ''}
             <button data-act="accounts" data-id="${id}">🔍 Preview &amp; options…</button>
           </div></details>` : ''}
-      ${staff ? '<span class="jbreak"></span>' : ''}
-      ${staff && TO_INVOICE.includes(job.status) ? `<button class="btn small inv" data-act="invoiced" data-id="${id}">Mark invoiced</button>` : ''}
+      ${staff && TO_INVOICE.includes(job.status) ? `<button class="btn small inv" data-act="invoiced" data-id="${id}" title="Mark invoiced"><span class="lgl">✓ Mark invoiced</span><span class="shl">✓ Invoice</span></button>` : ''}
       ${staff ? (!isOpen(job)
         ? `<button class="btn small ghost" data-act="reopen" data-id="${id}">Reopen</button>
            ${job.status==='invoiced'?`<button class="btn small ghost danger" data-act="del-job" data-id="${id}">Delete</button>`:''}`
-        : `<button class="btn small ghost" data-act="collected" data-id="${id}">Mark collected</button>`) : ''}
-      ${histButton(job)}
+        : `<button class="btn small ghost" data-act="collected" data-id="${id}" title="Mark collected"><span class="lgl">✓ Mark collected</span><span class="shl">✓ Collect</span></button>`) : ''}
+      ${moreMenu(job, [
+        `<button data-act="edit-job" data-id="${id}">✏️ Edit</button>`,
+        `<button data-act="copy-job-link" data-id="${id}">🔗 Copy link</button>`,
+        !staff && !isOpen(job) ? `<button data-act="forget" data-id="${id}">🗑 Remove from this phone</button>` : ''])}
     </div>
     ${historyPanel(job)}
   </div>`;
@@ -1887,7 +1911,7 @@ function partsPanel(job, s){
   let rate = ''; try{ rate = localStorage.getItem('jobboard.labourRate') || ''; }catch{}
   const addForm = staff ? `<div class="padd">
       <span class="paddh">Add a part</span>
-      <input class="pn" data-draft="pn:${id}" list="qbItems" autocomplete="off" placeholder="Part (e.g. Air filter)" value="${d('n')}">
+      <input class="pn ${state.qb?.connected ? 'hasq' : ''}" data-draft="pn:${id}" data-qbl="products" autocomplete="off" placeholder="${state.qb?.connected ? 'Part: tap for QuickBooks list or type' : 'Part (e.g. Air filter)'}" value="${d('n')}">
       <input class="pnum2" data-draft="pp:${id}" placeholder="Part no." value="${d('p')}">
       <input class="pq2" data-draft="pq:${id}" placeholder="Qty" inputmode="decimal" value="${d('q')}">
       <input class="pr2" data-draft="pr:${id}" placeholder="${CURRENCY} each" inputmode="decimal" value="${d('r')}">
@@ -1896,7 +1920,7 @@ function partsPanel(job, s){
     </div>
     <div class="padd ladd">
       <span class="paddh">Add labour</span>
-      <input class="pn" data-draft="ln:${id}" list="qbServices" autocomplete="off" placeholder="Labour (e.g. Fork service)" value="${esc(state.drafts['ln:'+id]||'')}">
+      <input class="pn ${state.qb?.connected ? 'hasq' : ''}" data-draft="ln:${id}" data-qbl="services" autocomplete="off" placeholder="${state.qb?.connected ? 'Labour: tap for QuickBooks list or type' : 'Labour (e.g. Fork service)'}" value="${esc(state.drafts['ln:'+id]||'')}">
       <input class="pq2" data-draft="lq:${id}" placeholder="Hours" inputmode="decimal" value="${esc(state.drafts['lq:'+id]||'')}">
       <input class="pr2" data-draft="lr:${id}" placeholder="${rate ? `${CURRENCY}${rate}/h` : `${CURRENCY} per hour`}" inputmode="decimal" value="${esc(state.drafts['lr:'+id]||'')}">
       ${forSel('li')}
@@ -2224,7 +2248,15 @@ function renderActivity(){
     ${list.length ? `<div class="lg lgbox">${logGroups(list, true)}</div>` : `<div class="empty">${state.log ? 'No activity yet.' : 'Loading…'}</div>`}
     <p class="hint" style="text-align:center">Showing the latest ${Math.min(400, (state.log||[]).length)} changes. Each job card also has its full history.</p>`;
 }
-// History (staff): a button at the right of each card's action row; the list opens underneath the buttons
+// "⋯ More" at the bottom right of a card: Edit, Link and (staff) History. History's list opens under the card's buttons.
+function moreMenu(rec, items){
+  const open = state.histOpen.has(rec.id), n = state.jobLogs[rec.id]?.length;
+  return `<details class="xmenu more">
+    <summary class="btn small ghost morebtn ${open ? 'on' : ''}" aria-label="More: edit, link, history" title="More: edit, link, history">⋯<span class="lgl"> More ▾</span></summary>
+    <div class="xlist">${items.filter(Boolean).join('')}
+      ${state.staff ? `<button data-act="hist" data-id="${rec.id}">🕘 ${open ? 'Hide history' : 'History'}${n ? ` (${n})` : ''}</button>` : ''}</div></details>`;
+}
+// History (staff): kept for reference; cards now use moreMenu
 function histButton(rec){
   if(!state.staff) return '';
   const open = state.histOpen.has(rec.id), entries = state.jobLogs[rec.id];
@@ -2721,14 +2753,12 @@ function stoCard(s){
     ${mediaPanel(s, 'sto')}
     ${invoicePanel(s)}
     <div class="jfoot">
-      ${ph ? `<a class="btn small wa" href="${esc(waLink(ph, `Hi ${firstName(s.customer)}, `))}" target="_blank" rel="noopener">${WA_ICON} WhatsApp ${esc(firstName(s.customer))}</a>` : ''}
-      <button class="btn small ghost" data-act="sto-edit" data-id="${id}">Edit</button>
-      <button class="btn small ghost" data-act="sto-link" data-id="${id}" title="The customer's private link to this bike">Link</button>
-      <span class="jbreak"></span>
-      ${stored ? `<button class="btn small ghost" data-act="sto-out" data-id="${id}">Mark collected</button>`
+      ${ph ? `<a class="btn small wa" href="${esc(waLink(ph, `Hi ${firstName(s.customer)}, `))}" target="_blank" rel="noopener" title="WhatsApp ${esc(firstName(s.customer))}">${WA_ICON} <span class="lgl">WhatsApp </span>${esc(firstName(s.customer))}</a>` : ''}
+      ${stored ? `<button class="btn small ghost" data-act="sto-out" data-id="${id}" title="Mark collected"><span class="lgl">✓ Mark collected</span><span class="shl">✓ Collect</span></button>`
         : `<button class="btn small ghost" data-act="sto-back" data-id="${id}">Back in storage</button>
            <button class="btn small ghost danger" data-act="sto-del" data-id="${id}">Delete</button>`}
-      ${histButton(s)}
+      ${moreMenu(s, [`<button data-act="sto-edit" data-id="${id}">✏️ Edit</button>`,
+        `<button data-act="sto-link" data-id="${id}">🔗 Customer link</button>`])}
     </div>
     ${historyPanel(s)}
   </div>`;
@@ -3473,32 +3503,87 @@ function qbAfterReturn(){
   }, 250);
 }
 // Part-name suggestions from the QuickBooks products list (picked name fills in the price and SKU if they're blank)
-// Products (stock/non-stock) suggest under "Add a part"; services suggest under "Add labour"
+// QuickBooks products suggest under "Add a part", services under "Add labour". The app draws its own dropdown:
+// iPhone Safari never opens a browser suggestion list on tap (only a bar above the keyboard once you type).
 async function loadQbItems(){
   if(state.qbItems || !state.staff || !B().idToken) return;
   state.qbItems = [];
-  try{
-    const d = await qbCall('/items');
-    state.qbItems = d.items || [];
-    const list = (id, items, sub) => {
-      let dl = document.getElementById(id);
-      if(!dl){ dl = document.createElement('datalist'); dl.id = id; document.body.appendChild(dl); }
-      dl.innerHTML = items.map(i => `<option value="${esc(i.name)}">${sub(i)}</option>`).join('');
-    };
-    list('qbItems', state.qbItems.filter(i => i.type !== 'Service'), i => `${i.price ? money(i.price) : ''}${i.sku ? ` · ${esc(i.sku)}` : ''}`);
-    list('qbServices', state.qbItems.filter(i => i.type === 'Service'), i => `${i.price ? money(i.price) : ''}${i.desc ? ` · ${esc(i.desc.slice(0, 60))}` : ''}`);
-  }catch(e){ console.warn('QuickBooks products not loaded', e); }
+  try{ const d = await qbCall('/items'); state.qbItems = d.items || []; }
+  catch(e){ console.warn('QuickBooks products not loaded', e); state.qbItems = null; }
 }
-document.addEventListener('focusin', e => { if(e.target.matches?.('input[list=qbItems], input[list=qbServices]')) loadQbItems(); });
-document.addEventListener('change', e => {
-  const el = e.target; if(!el.matches?.('input[list=qbItems], input[list=qbServices]') || !state.qbItems?.length) return;
-  const svc = el.getAttribute('list') === 'qbServices';
-  const it = state.qbItems.find(i => (i.type === 'Service') === svc && i.name.toLowerCase() === el.value.trim().toLowerCase()); if(!it) return;
-  const id = el.dataset.draft.slice(3);
+function qbFill(el, it){
+  const svc = el.dataset.qbl === 'services', id = el.dataset.draft.slice(3);
+  el.value = it.name; state.drafts[el.dataset.draft] = it.name;
   const fill = (k, v) => { if(!v || (state.drafts[`${k}:${id}`] || '').trim()) return; state.drafts[`${k}:${id}`] = String(v);
     const box = el.closest('.padd')?.querySelector(`[data-draft="${k}:${id}"]`); if(box) box.value = String(v); };
   if(svc){ fill('lr', it.price); if(it.price) fill('lq', 1); }   // a service's QuickBooks price becomes the rate; hours default to 1
   else { fill('pr', it.price); fill('pp', it.sku); }
+}
+const sug = {el: null, inp: null, hit: [], idx: -1};
+function sugHide(){ if(sug.el) sug.el.hidden = true; sug.inp = null; sug.idx = -1; }
+function sugPlace(){
+  const inp = sug.inp; if(!inp || !sug.el || sug.el.hidden) return;
+  if(!inp.isConnected) return sugHide();
+  const r = inp.getBoundingClientRect(), vh = window.visualViewport?.height || innerHeight;
+  const w = Math.min(Math.max(r.width, 280), innerWidth - 16), left = Math.max(8, Math.min(r.left, innerWidth - w - 8));
+  const below = vh - r.bottom - 10, above = r.top - 10, up = below < 180 && above > below;
+  const h = Math.max(120, Math.min(330, up ? above : below));
+  Object.assign(sug.el.style, {left: `${left}px`, width: `${w}px`, maxHeight: `${h}px`,
+    top: up ? 'auto' : `${r.bottom + 4}px`, bottom: up ? `${innerHeight - r.top + 4}px` : 'auto'});
+}
+async function sugShow(inp){
+  if(!state.staff) return;
+  if(!state.qbItems){ await loadQbItems(); if(document.activeElement !== inp) return; }
+  const svc = inp.dataset.qbl === 'services', q = inp.value.trim().toLowerCase();
+  const all = (state.qbItems || []).filter(i => (i.type === 'Service') === svc);
+  if(!all.length) return sugHide();
+  const hit = (q ? all.filter(i => i.name.toLowerCase().includes(q) || (i.sku || '').toLowerCase().includes(q)) : all).slice(0, 50);
+  if(!sug.el){
+    sug.el = Object.assign(document.createElement('div'), {className: 'qbsug', hidden: true});
+    sug.el.setAttribute('role', 'listbox');
+    document.body.appendChild(sug.el);
+    // pointerdown (not click) so the pick lands before the box loses focus
+    sug.el.addEventListener('pointerdown', e => { e.preventDefault(); const b = e.target.closest('[data-i]'); if(b) sugPick(+b.dataset.i); });
+  }
+  sug.inp = inp; sug.hit = hit; sug.idx = -1;
+  sug.el.innerHTML = `<div class="sh">${svc ? 'QuickBooks services' : 'QuickBooks products'}${q ? '' : ` · ${all.length}`}</div>`
+    + (hit.length ? hit.map((i, n) => `<button type="button" role="option" data-i="${n}"><span class="sn">${esc(i.name)}</span><span class="sp">${i.price ? money(i.price) : ''}${i.sku ? ` · ${esc(i.sku)}` : ''}</span></button>`).join('')
+      : `<div class="sx">No match for “${esc(inp.value.trim())}”. You can still add it as typed.</div>`);
+  sug.el.hidden = false; sugPlace();
+}
+function sugPick(n){
+  const it = sug.hit[n], inp = sug.inp; if(!it || !inp) return;
+  qbFill(inp, it); sugHide();
+  // move on to the next empty box (quantity / hours), so the price that was filled in is visible
+  const next = inp.closest('.padd')?.querySelector(inp.dataset.qbl === 'services' ? '[data-draft^="lq:"]' : '[data-draft^="pq:"]');
+  if(next && !next.value) next.focus();
+}
+function sugMove(d){
+  if(!sug.el || sug.el.hidden || !sug.hit.length) return;
+  sug.idx = (sug.idx + d + sug.hit.length) % sug.hit.length;
+  sug.el.querySelectorAll('[data-i]').forEach((b, i) => b.classList.toggle('on', i === sug.idx));
+  sug.el.querySelector('[data-i].on')?.scrollIntoView({block: 'nearest'});
+}
+document.addEventListener('focusin', e => { if(e.target.matches?.('input[data-qbl]')) sugShow(e.target); });
+document.addEventListener('input', e => { if(e.target.matches?.('input[data-qbl]')) sugShow(e.target); });
+document.addEventListener('focusout', e => { if(e.target === sug.inp) setTimeout(() => { if(document.activeElement !== sug.inp) sugHide(); }, 120); });
+document.addEventListener('keydown', e => {
+  if(!sug.inp || e.target !== sug.inp || sug.el?.hidden) return;
+  if(e.key === 'ArrowDown'){ e.preventDefault(); sugMove(1); }
+  else if(e.key === 'ArrowUp'){ e.preventDefault(); sugMove(-1); }
+  else if(e.key === 'Escape'){ e.preventDefault(); sugHide(); }
+  else if(e.key === 'Enter' && sug.idx >= 0){ e.preventDefault(); e.stopImmediatePropagation(); sugPick(sug.idx); }
+  else if(e.key === 'Enter') sugHide();
+}, true);
+addEventListener('scroll', sugPlace, {passive: true, capture: true});
+addEventListener('resize', sugPlace);
+window.visualViewport?.addEventListener('resize', sugPlace);
+// Typing the exact name still fills in the price when you leave the box
+document.addEventListener('change', e => {
+  const el = e.target; if(!el.matches?.('input[data-qbl]') || !state.qbItems?.length) return;
+  const svc = el.dataset.qbl === 'services';
+  const it = state.qbItems.find(i => (i.type === 'Service') === svc && i.name.toLowerCase() === el.value.trim().toLowerCase());
+  if(it) qbFill(el, it);
 });
 
 
@@ -3848,7 +3933,7 @@ function addItem(id){
     ...(state.staff ? {fromCustomer:false} : {fromCustomer:true, seen:false})}, ...custMark(itemId), ...touch()}));
 }
 
-document.addEventListener('click', e => { document.querySelectorAll('details.xmenu[open]').forEach(d => { if(!d.contains(e.target)) d.removeAttribute('open'); }); });
+document.addEventListener('click', e => { document.querySelectorAll('details.xmenu[open]').forEach(d => { if(!d.contains(e.target) || e.target.closest('.xlist button')) d.removeAttribute('open'); }); });
 // Export menu: place it on the screen (not inside the card, which hides anything past its edge), fully visible,
 // above the button if there's room, otherwise below. Scrolling closes it.
 document.addEventListener('toggle', e => {
