@@ -356,6 +356,17 @@
   @media (max-width:500px){ .pagetabs button{padding:10px 10px 11px;font-size:16px} }
   @media (max-width:440px){ .pagetabs{gap:2px;overflow-x:auto;scrollbar-width:none} .pagetabs svg{display:none} .pagetabs button{padding:10px 8px 11px;font-size:15px;white-space:nowrap} }
   .bar2 .chips{margin:0;flex:1 1 100%;order:5}
+  /* Filter dropdown */
+  .fbtn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;max-width:62vw}
+  .fbtn>span:not(.fcar){overflow:hidden;text-overflow:ellipsis}
+  .fbtn.on{border-color:var(--brand);color:var(--text);box-shadow:inset 0 0 0 1px var(--brand)}
+  .fbtn .fn{background:var(--brand);color:#fff;border-radius:9px;padding:0 6px;font-size:12px;min-width:18px;text-align:center}
+  .fbtn .fping{background:#3a2a0c;border:1px solid #7a5a14;color:#f5c45a;border-radius:9px;padding:0 6px;font-size:12px}
+  .fbtn .fcar{opacity:.7;font-size:12px}
+  .fmenu .xlist button{display:flex;justify-content:space-between;align-items:center;gap:18px}
+  .fmenu .xlist button i{font-style:normal;color:var(--muted);font-size:13px}
+  .fmenu .xlist button.on{background:var(--panel);font-weight:700}
+  .fbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}
   .csearch{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;margin-bottom:12px}
   .cust{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
   .cust.unreg{border-style:dashed}
@@ -804,7 +815,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.23.16";
+const APP_VERSION = "2.23.17";
 const APP_BUILD   = "2026-12-01";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -871,6 +882,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.23.17","2 Dec","Filters are now one Filter ▾ menu on Jobs, To invoice, Storage, Customers and Activity; the Bin moved to the Activity page"],
   ["2.23.16","2 Dec","Nicer pop-up boxes: Enduroworx logo, headline and explanation, bigger buttons"],
   ["2.23.15","2 Dec","Parts & labour now sits above Notes and Photos on each job card"],
   ["2.23.14","2 Dec","✓ Invoice and ✓ Collect ask to confirm first, saying where the job goes next"],
@@ -2260,12 +2272,26 @@ function renderActivity(){
   let list = state.log || [];
   if(k !== 'all') list = list.filter(e => e.kind === k);
   if(q) list = list.filter(e => [e.who, e.customer, e.bike, ...(e.details||[])].join(' ').toLowerCase().includes(q));
-  const chip = (v, l) => `<button class="chip ${k===v?'on':''}" data-act="log-kind" data-f="${v}">${l}</button>`;
-  return `<input class="csearch" data-draft="lsearch" type="search" placeholder="Search activity: name, bike, task, part…" value="${esc(state.drafts.lsearch||'')}">
-    <div class="chips">${chip('all','All')}${chip('staff','Staff')}${chip('customer','Customers')}</div>
+  const binned = Object.values(state.bin || {}).sort((a,b) => (b.deletedAt||0) - (a.deletedAt||0)), inBin = state.actTab === 'bin';
+  const tabs = `<div class="bar2"><div class="tabs">
+      <button data-act="act-tab" data-tab="log" class="${inBin ? '' : 'on'}">🕘 Changes</button>
+      <button data-act="act-tab" data-tab="bin" class="${inBin ? 'on' : ''}" title="Deleted jobs">🗑 Bin${binned.length ? ` (${binned.length})` : ''}</button></div>
+    ${inBin ? '' : filterMenu('log-kind', [['all','Everyone',1],['staff','Staff',1],['customer','Customers',1]], k, true)}</div>`;
+  if(inBin) return tabs + binView(binned);
+  return `${tabs}<input class="csearch" data-draft="lsearch" type="search" placeholder="Search activity: name, bike, task, part…" value="${esc(state.drafts.lsearch||'')}">
     ${state.logErr ? `<div class="banner">Couldn’t load the activity log: ${esc(state.logErr)}</div>` : ''}
     ${list.length ? `<div class="lg lgbox">${logGroups(list, true)}</div>` : `<div class="empty">${state.log ? 'No activity yet.' : 'Loading…'}</div>`}
     <p class="hint" style="text-align:center">Showing the latest ${Math.min(400, (state.log||[]).length)} changes. Each job card also has its full history.</p>`;
+}
+// Filter dropdown (replaces the rows of round chips). opts: [key, label, count, alert?]. Options with nothing in them are hidden.
+const FUNNEL = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+function filterMenu(act, opts, cur, noCount){
+  const shown = opts.filter(([k,,n]) => n || k === 'all' || k === cur);
+  const c = shown.find(o => o[0] === cur) || shown[0], on = c[0] !== 'all';
+  const ping = shown.filter(o => o[3] && o[2] && o[0] !== cur).reduce((a, o) => a + o[2], 0);
+  return `<details class="xmenu fmenu">
+    <summary class="btn fbtn ${on ? 'on' : ''}" title="Filter">${FUNNEL}<span>${on ? esc(c[1]) : 'Filter'}</span>${on && !noCount ? `<b class="fn">${c[2]}</b>` : ''}${ping ? `<b class="fping" title="Needs attention">🔔 ${ping}</b>` : ''}<span class="fcar">▾</span></summary>
+    <div class="xlist">${shown.map(([k, l, n]) => `<button class="${k === c[0] ? 'on' : ''}" data-act="${act}" data-f="${k}"><span>${k === c[0] ? '✓ ' : ''}${esc(l)}</span>${noCount ? '' : `<i>${n}</i>`}</button>`).join('')}</div></details>`;
 }
 // "⋯ More" at the bottom right of a card: Edit, Link and (staff) History. History's list opens under the card's buttons.
 function moreMenu(rec, items){
@@ -2359,9 +2385,7 @@ function renderCustomers(){
   const count = f => f === 'all' ? tagged.length : tagged.filter(x => x.st.has(f)).length;
   const cf = state.custFilter || 'all';
   if(cf !== 'all') list = tagged.filter(x => x.st.has(cf)).map(x => x.c);
-  const chips = `<div class="chips">${FILTERS.map(([k,l]) => {
-    const n = count(k); if(!n && k !== 'all' && k !== cf) return '';
-    return `<button class="chip ${cf===k?'on':''} f-${k}" data-act="cust-filter" data-f="${k}">${l} <span>${n}</span></button>`; }).join('')}</div>`;
+  const chips = filterMenu('cust-filter', FILTERS.map(([k,l]) => [k, l, count(k)]), cf);
   const rank = c => c.keys.some(k => STAFF_KEYS.includes(k)) ? 1 : 0;
   list.sort((a,b) => (rank(a) - rank(b)) || (a.name||'').localeCompare(b.name||''));
   const regCount = tagged.length;
@@ -2405,9 +2429,8 @@ function renderCustomers(){
     </div>`;
   }).join('');
   return `<input class="csearch" data-draft="csearch" type="search" placeholder="Search name, email or cell…" value="${esc(state.drafts.csearch||'')}">
-    ${chips}
     ${state.usersErr?`<div class="banner">Couldn’t load customers: ${esc(state.usersErr)}</div>`:''}
-    <div class="cmeta" style="margin:0 0 10px">${regCount} customer${regCount===1?'':'s'}</div>
+    <div class="fbar">${chips}<span class="cmeta">${regCount} customer${regCount===1?'':'s'}</span></div>
     ${rows ? (asList ? `<div class="clist"><div class="cl-head"><div>Customer</div><div>Email</div><div>Cell</div><div>Jobs</div><div></div></div>${rows}</div>` : `<div class="custlist">${rows}</div>`) : `<div class="empty">${q ? 'No customers match your search.' : cf !== 'all' ? 'No customers with that status.' : 'No customers yet. They appear here once they book or store a bike.'}</div>`}`;
 }
 let unsubUsers = null;
@@ -2555,7 +2578,7 @@ function renderBoard(){
   const toInvoice = all.filter(j => TO_INVOICE.includes(j.status)).sort((a,b) => (a.collectedAt||a.updatedAt||0) - (b.collectedAt||b.updatedAt||0));
   const closed = all.filter(j => !isOpen(j) && (!state.staff || j.status === 'invoiced'))
     .sort((a,b) => (Math.max(b.invoicedAt||0, b.collectedAt||0) || b.updatedAt || 0) - (Math.max(a.invoicedAt||0, a.collectedAt||0) || a.updatedAt || 0));
-  if((state.tab === 'toinvoice' || state.tab === 'bin') && !state.staff) state.tab = 'open';
+  if(state.tab === 'bin' || (state.tab === 'toinvoice' && !state.staff)) state.tab = 'open';  // the Bin now lives on the Activity page
   const binned = Object.values(state.bin || {}).sort((a,b) => (b.deletedAt||0) - (a.deletedAt||0));
   // Staff "To invoice" page: not yet invoiced first (oldest first), then invoiced (newest first)
   const awaiting = all.filter(j => j.status === 'awaiting').sort((a,b) => (a.invoicedAt||0) - (b.invoicedAt||0));
@@ -2564,16 +2587,12 @@ function renderBoard(){
   if(state.invStatus === 'invoiced') state.invStatus = 'all';
   const is = state.invStatus || 'all';
   const INV_FILTERS = [['all','All'],['ready','Ready for collection'],['collected','Collected'],['awaiting','Invoiced, awaiting collection']];
-  const invChips = state.staff && state.tab === 'toinvoice' && finished.length ? `<div class="chips">${INV_FILTERS.map(([k,l]) => {
-      const n = k === 'all' ? finished.length : finished.filter(j => j.status === k).length;
-      if(!n && k !== 'all' && k !== is) return '';
-      return `<button class="chip ${is===k?'on':''}" data-act="inv-status" data-f="${k}">${l} <span>${n}</span></button>`; }).join('')}</div>` : '';
+  const invChips = state.staff && state.tab === 'toinvoice' && finished.length ? filterMenu('inv-status',
+      INV_FILTERS.map(([k,l]) => [k, l, k === 'all' ? finished.length : finished.filter(j => j.status === k).length]), is) : '';
   const js = state.jobStatus || 'all';
   const JOB_FILTERS = [['all','All'],['newreq','🔔 New requests'],['booked','Booked in'],['in_progress','In progress'],['waiting_parts','Waiting for parts']];
-  const jobChips = state.staff && state.tab === 'open' && open.length ? `<div class="chips">${JOB_FILTERS.map(([k,l]) => {
-      const n = k === 'all' ? open.length : k === 'newreq' ? open.filter(j => newReqs(j).length).length : open.filter(j => j.status === k).length;
-      if(!n && k !== 'all' && k !== js) return '';
-      return `<button class="chip ${js===k?'on':''}" data-act="job-status" data-f="${k}">${l} <span>${n}</span></button>`; }).join('')}</div>` : '';
+  const jobChips = state.staff && state.tab === 'open' && open.length ? filterMenu('job-status',
+      JOB_FILTERS.map(([k,l]) => [k, l, k === 'all' ? open.length : k === 'newreq' ? open.filter(j => newReqs(j).length).length : open.filter(j => j.status === k).length, k === 'newreq']), js) : '';
   const list = state.tab === 'open' ? (js === 'all' ? open : js === 'newreq' ? open.filter(j => newReqs(j).length) : open.filter(j => j.status === js))
     : state.tab === 'toinvoice' ? (is === 'all' ? finished : finished.filter(j => j.status === is))
     : state.staff ? closed.slice(0, state.doneShow || DONE_PAGE) : closed;
@@ -2621,7 +2640,6 @@ function renderBoard(){
         ${state.staff ? `<button data-act="tab" data-tab="toinvoice" class="toinv ${state.tab==='toinvoice'?'on':''}">To invoice${toInvoice.length?`<span class="n">${toInvoice.length}</span>`:' (0)'}</button>` : ''}
         <button data-act="tab" data-tab="closed" class="${state.tab==='closed'?'on':''}">${state.staff ? 'Completed' : 'Done'} (${closed.length})</button>
       </div>
-      ${state.staff ? `<button data-act="tab" data-tab="bin" class="bintab ${state.tab==='bin'?'on':''}" title="Deleted jobs">🗑 Bin${binned.length ? ` <span>${binned.length}</span>` : ''}</button>` : ''}
       ${jobChips}${invChips}
       <span class="spacer"></span>
       ${state.staff ? viewToggle('jobs') : ''}
@@ -2886,8 +2904,7 @@ function renderStorage(){
   list.sort(tab === 'out' ? (a, b) => isDue(b) - isDue(a) || (b.dateOut || '').localeCompare(a.dateOut || '')
     : (a, b) => (+(isDue(b) || isReq(b)) - +(isDue(a) || isReq(a))) || (a.customer || '').localeCompare(b.customer || ''));
   const CH = [['all', 'All', base.length], ['due', '⚠ Invoice due', base.filter(isDue).length], ['req', '🔔 Wants to collect', base.filter(isReq).length], ['todo', '🔧 Tasks to do', base.filter(hasTodo).length]];
-  const chips = `<div class="chips">${CH.map(([k, l, n]) => (!n && k !== 'all' && k !== f) ? '' :
-    `<button class="chip ${f === k ? 'on' : ''}" data-act="sto-filter" data-f="${k}">${l} <span>${n}</span></button>`).join('')}</div>`;
+  const chips = filterMenu('sto-filter', CH.map(o => [...o, o[0] === 'due' || o[0] === 'req']), f);
   const dueP = all.flatMap(s => stoDue(s).map((p, i) => (+s.fee || 0) + (i === 0 ? stoExtrasTotal(s) : 0))), dueTotal = dueP.reduce((a, b) => a + b, 0);
   return `<input class="csearch" data-draft="ssearch" type="search" placeholder="Search name, bike, reg no, bay or cell…" value="${esc(state.drafts.ssearch || '')}">
     <div class="bar2">
@@ -3257,8 +3274,8 @@ function openJobDialog(job, preset){
   form.onsubmit = async e => {
     if(e.submitter?.value === 'delete'){
       e.preventDefault();
-      if(!await askYes(`Move ${job.customer}'s job (${job.bike || 'bike'}) to the Bin?\n\nYou can restore it from the Bin for ${BIN_DAYS} days.`)) return;
-      try{ await B().binJob(job.id); if(state.full === job.id) state.full = null; dlg.close(); toast('Moved to the Bin'); }catch(err){ toast('Could not delete: ' + friendlyError(err)); }
+      if(!await askYes(`Move ${job.customer}'s job (${job.bike || 'bike'}) to the Bin?\n\nYou can restore it from Activity → Bin for ${BIN_DAYS} days.`)) return;
+      try{ await B().binJob(job.id); if(state.full === job.id) state.full = null; dlg.close(); toast('Moved to the Bin (Activity → Bin to restore)'); }catch(err){ toast('Could not delete: ' + friendlyError(err)); }
       return;
     }
     if(e.submitter?.value !== 'save') return;
@@ -3961,7 +3978,8 @@ document.addEventListener('toggle', e => {
   Object.assign(l.style, {position:'fixed', bottom:'auto', left:'0px', top:'0px', maxHeight:`${innerHeight - 16}px`, overflowY:'auto'});
   const w = l.offsetWidth, h = l.offsetHeight;
   l.style.left = `${Math.max(8, Math.min(r.left, innerWidth - w - 8))}px`;
-  l.style.top = `${r.top - h - 6 >= 8 ? r.top - h - 6 : Math.max(8, Math.min(r.bottom + 6, innerHeight - h - 8))}px`;
+  const up = r.top - h - 6, down = r.bottom + 6;
+  l.style.top = `${d.classList.contains('fmenu') && down + h <= innerHeight - 8 ? down : up >= 8 ? up : Math.max(8, Math.min(down, innerHeight - h - 8))}px`;
 }, true);
 addEventListener('scroll', () => document.querySelectorAll('details.xmenu[open]').forEach(d => d.removeAttribute('open')), {passive:true});
 app.addEventListener('click', async e => {
@@ -3998,6 +4016,7 @@ app.addEventListener('click', async e => {
     case 'inv-status': state.invStatus = b.dataset.f; render(); break;
     case 'page': if(b.dataset.page === 'customers') showCustomers(); else if(b.dataset.page === 'activity') showActivity(); else { state.page = b.dataset.page === 'storage' ? 'storage' : 'jobs'; render(); } break;
     case 'log-kind': state.logKind = b.dataset.f; render(); break;
+    case 'act-tab': state.actTab = b.dataset.tab; render(); break;
     case 'job-status': state.jobStatus = b.dataset.f; render(); break;
     case 'cust-filter': state.custFilter = b.dataset.f; render(); break;
     case 'clear-filter': state.jobFilter = null; render(); break;
@@ -4098,7 +4117,7 @@ app.addEventListener('click', async e => {
     case 'notify': openNotify(job); break;
     case 'reopen': act(() => B().updateJob(id, {status:'ready', ...touch()})); break;
     case 'del-job':
-      if(await askYes(`Move ${job.customer}'s job to the Bin?\n\nYou can restore it from the Bin for ${BIN_DAYS} days.`)){ if(state.full === id) state.full = null; act(() => B().binJob(id)); } break;
+      if(await askYes(`Move ${job.customer}'s job to the Bin?\n\nYou can restore it from Activity → Bin for ${BIN_DAYS} days.`)){ if(state.full === id) state.full = null; act(() => B().binJob(id)); } break;
     case 'bin-restore': act(async () => { await B().restoreJob(id); toast('Job restored'); }); break;
     case 'bin-erase': { const j = state.bin[id]; if(j && await askYes(`Delete ${j.customer}'s job forever?\n\nThis removes its work items, parts, notes, photos and history and can't be undone.`)) act(async () => { await B().eraseJob(id); toast('Deleted forever'); }); break; }
   }
