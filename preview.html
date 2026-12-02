@@ -883,7 +883,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.24.1";
+const APP_VERSION = "2.24.2";
 const APP_BUILD   = "2026-12-01";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -965,6 +965,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.24.2","2 Dec","Customers page: Jobs and Storage now open on the tab where that customer’s jobs or bikes actually are, filtered by the customer (not by name search), with a Show all button"],
   ["2.24.1","2 Dec","One menu at the top right for Export, Update products, light/dark theme, customer QR code, Staff access and Sign out; QR code back on phones"],
   ["2.24.0","2 Dec","Staff access: owners (Erik, Shannon) tick what each staff member may do: prices, invoicing, messages, customers, storage, activity, delete, export; See the app as …"],
   ["2.23.24","2 Dec","New Products page (next to Activity): read-only list of the products and services synced from QuickBooks, with search, filter, prices and stock"],
@@ -2561,7 +2562,7 @@ function renderCustomers(){
     const stos = stoFor(c.keys), nSto = stos.filter(isStored).length;
     const pills = [...new Set(openJobs.map(j => j.status))].map(st => `<span class="spill mini s-${st}">${esc(STATUSES[st]?.label||st)}</span>`).join('')
       + (nSto ? `<span class="spill mini s-storage">In storage${nSto > 1 ? ` ×${nSto}` : ''}</span>` : '');
-    const stoBtns = (stos.length ? `<button class="btn small" data-act="sto-cust" data-name="${esc(c.name||'')}">Storage</button>` : '')
+    const stoBtns = (stos.length ? `<button class="btn small" data-act="sto-cust" data-keys="${esc(c.keys.join('|'))}" data-name="${esc(c.name||'')}">Storage</button>` : '')
       + `<button class="btn small" data-act="sto-cust-new" data-email="${esc(c.email||'')}" data-cell="${esc(c.contactPhone||'')}" data-cell2="${esc(c.cell2||'')}" data-name="${esc(c.name||'')}">+ Store</button>`;
     const isStaffRow = c.keys.some(k => STAFF_KEYS.includes(k));
     const ph = c.contactPhone, wa = digits(ph);
@@ -2575,7 +2576,7 @@ function renderCustomers(){
       <div class="cl-acts">
         ${ph?`<a class="btn small wa" href="${esc(waLink(ph, `Hi ${firstName(c.name)}, `))}" target="_blank" rel="noopener" title="WhatsApp">${WA_ICON}</a>`:`<span class="btn small wa ph" aria-hidden="true">${WA_ICON}</span>`}
         ${js.length?`<button class="btn small" data-act="cust-jobs" data-keys="${filterKey}" data-name="${esc(c.name||'')}">Jobs</button>`:'<span class="btn small ph" aria-hidden="true">Jobs</span>'}
-        ${stos.length?`<button class="btn small" data-act="sto-cust" data-name="${esc(c.name||'')}">Storage</button>`:'<span class="btn small ph" aria-hidden="true">Storage</span>'}
+        ${stos.length?`<button class="btn small" data-act="sto-cust" data-keys="${esc(c.keys.join('|'))}" data-name="${esc(c.name||'')}">Storage</button>`:'<span class="btn small ph" aria-hidden="true">Storage</span>'}
         <button class="btn small" data-act="cust-book" data-email="${esc(c.email||'')}" data-cell="${esc(c.contactPhone||'')}" data-cell2="${esc(c.cell2||'')}" data-name="${esc(c.name||'')}">+ Book</button>
         <button class="btn small" data-act="sto-cust-new" data-email="${esc(c.email||'')}" data-cell="${esc(c.contactPhone||'')}" data-cell2="${esc(c.cell2||'')}" data-name="${esc(c.name||'')}">+ Store</button>
       </div></div>`;
@@ -2744,7 +2745,7 @@ function binView(list){
 function renderBoard(){
   if(state.staff && PAGE_PERM[state.page] && !PAGE_PERM[state.page].some(can)) state.page = 'jobs';
   const F = state.jobFilter;
-  const all = Object.values(state.jobs).filter(j => !F || F.keys.includes(j.contactKey));
+  const all = Object.values(state.jobs).filter(j => !F || jobKeys(j).some(k => F.keys.includes(k)));
   const open = all.filter(j => state.staff ? WORK_STATUSES.includes(j.status) : isOpen(j)).sort(byDue);
   // Staff: "To invoice" = finished (ready or collected) but not yet invoiced, oldest first
   const toInvoice = all.filter(j => TO_INVOICE.includes(j.status)).sort((a,b) => (a.collectedAt||a.updatedAt||0) - (b.collectedAt||b.updatedAt||0));
@@ -3118,7 +3119,8 @@ function renderStorage(){
   const q = (state.drafts.ssearch || '').trim().toLowerCase(), qd = digits(q);
   const match = s => !q || [s.customer, s.bike, s.reg, s.vin, s.bay, s.colour, jobEmail(s)].join(' ').toLowerCase().includes(q)
     || (qd.length >= 3 && [jobCell(s), jobCell2(s)].filter(Boolean).some(ph => digits(ph).includes(qd) || ('0' + digits(ph).slice(2)).includes(qd)));
-  const all = Object.values(state.storage), stored = all.filter(isStored), out = all.filter(s => !isStored(s));
+  const SC = state.stoCust;
+  const all = Object.values(state.storage).filter(s => !SC || jobKeys(s).some(k => SC.keys.includes(k))), stored = all.filter(isStored), out = all.filter(s => !isStored(s));
   const tab = state.stoTab === 'out' ? 'out' : 'stored', f = state.stoFilter || 'all';
   const base = tab === 'out' ? out : stored;
   const isDue = s => stoDue(s).length > 0, isReq = s => !!(isStored(s) && s.collectReq && !s.collectReq.seen), hasTodo = s => stoOpenTasks(s).length > 0;
@@ -3128,7 +3130,8 @@ function renderStorage(){
   const CH = [['all', 'All', base.length], ['due', '⚠ Invoice due', base.filter(isDue).length], ['req', '🔔 Wants to collect', base.filter(isReq).length], ['todo', '🔧 Tasks to do', base.filter(hasTodo).length]];
   const chips = filterMenu('sto-filter', CH.map(o => [...o, o[0] === 'due' || o[0] === 'req']), f);
   const dueP = all.flatMap(s => stoDue(s).map((p, i) => (+s.fee || 0) + (i === 0 ? stoExtrasTotal(s) : 0))), dueTotal = dueP.reduce((a, b) => a + b, 0);
-  return `<input class="csearch" data-draft="ssearch" type="search" placeholder="Search name, bike, reg no, bay or cell…" value="${esc(state.drafts.ssearch || '')}">
+  return `${SC ? `<div class="filterbar">Showing storage for <b>${esc(SC.name || 'this customer')}</b><span class="spacer"></span><button class="btn small ghost" data-act="sto-cust-clear">Show all</button></div>` : ''}
+    <input class="csearch" data-draft="ssearch" type="search" placeholder="Search name, bike, reg no, bay or cell…" value="${esc(state.drafts.ssearch || '')}">
     <div class="bar2">
       <div class="tabs">
         <button data-act="sto-tab" data-tab="stored" class="${tab === 'stored' ? 'on' : ''}">In storage (${stored.length})</button>
@@ -4420,7 +4423,12 @@ app.addEventListener('click', async e => {
     case 'job-status': state.jobStatus = b.dataset.f; render(); break;
     case 'cust-filter': state.custFilter = b.dataset.f; render(); break;
     case 'clear-filter': state.jobFilter = null; render(); break;
-    case 'cust-jobs': state.jobFilter = {keys:b.dataset.keys.split('|'), name:b.dataset.name}; state.page = 'jobs'; state.tab = 'open'; render(); window.scrollTo(0,0); break;
+    case 'cust-jobs': {
+      const keys = b.dataset.keys.split('|'), js = jobsFor(keys);
+      state.jobFilter = {keys, name:b.dataset.name}; state.page = 'jobs'; state.jobStatus = 'all'; state.invStatus = 'all';
+      state.tab = js.some(j => WORK_STATUSES.includes(j.status)) || !state.staff ? 'open'
+        : js.some(j => [...TO_INVOICE, 'awaiting'].includes(j.status)) ? 'toinvoice' : 'closed';
+      render(); window.scrollTo(0,0); break; }
     case 'cust-book': openJobDialog(null, {customer:b.dataset.name, email:b.dataset.email, cell:b.dataset.cell, cell2:b.dataset.cell2||''}); break;
     case 'copy-job-link': openLinkDialog(id); break;
     case 'forget': if(await askYes('Remove this bike from this phone? The workshop keeps its record.')){ forgetJob(id); startBoard(); } break;
@@ -4462,7 +4470,12 @@ app.addEventListener('click', async e => {
     case 'sto-filter': state.stoFilter = b.dataset.f; render(); break;
     case 'sto-new': openStoDialog(); break;
     case 'sto-cust-new': openStoDialog(null, {customer:b.dataset.name, email:b.dataset.email, cell:b.dataset.cell, cell2:b.dataset.cell2||''}); break;
-    case 'sto-cust': state.page = 'storage'; state.stoTab = 'stored'; state.stoFilter = 'all'; state.drafts.ssearch = b.dataset.name || ''; render(); window.scrollTo(0,0); break;
+    case 'sto-cust': {
+      const keys = b.dataset.keys.split('|');
+      state.stoCust = {keys, name:b.dataset.name}; state.page = 'storage'; state.stoFilter = 'all'; state.drafts.ssearch = '';
+      state.stoTab = stoFor(keys).some(isStored) ? 'stored' : 'out';
+      render(); window.scrollTo(0,0); break; }
+    case 'sto-cust-clear': state.stoCust = null; render(); break;
     case 'sto-edit': if(state.storage[id]) openStoDialog(state.storage[id]); break;
     case 'sto-link': openLinkDialog(id, 'sto'); break;
     case 'sto-acc': if(state.storage[id]) stoToAccounts(state.storage[id], b.dataset.p); break;
@@ -4695,7 +4708,7 @@ async function onUser(user){
   unsubUsers && unsubUsers(); unsubUsers = null;
   unsubLog && unsubLog(); unsubLog = null; state.log = null;
   Object.keys(jobLogSubs).forEach(k => { jobLogSubs[k](); delete jobLogSubs[k]; }); state.jobLogs = {}; state.histOpen = new Set();
-  state.users = {}; state.usersLoaded = false; state.page = 'jobs'; state.jobFilter = null; state.custFilter = 'all';
+  state.users = {}; state.usersLoaded = false; state.page = 'jobs'; state.jobFilter = null; state.stoCust = null; state.custFilter = 'all';
   if(dlg.open) dlg.close();
   unsubSto && unsubSto(); unsubSto = null; state.storage = {}; state.stoLoaded = false;
   state.user = user; state.jobs = {}; state.bin = {}; state.err = null;
