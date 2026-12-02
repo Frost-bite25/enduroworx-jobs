@@ -886,6 +886,16 @@ html.light .collreq{background:#e3f6e9;border-color:#9fd6b0;color:#11632e}
 .mgrow{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:14px;line-height:1.35}
 .mgrow:has(input:checked){border-color:var(--accent);background:color-mix(in srgb, var(--accent) 10%, transparent)}
 .mgrow input{margin-top:3px;flex:0 0 auto}
+
+/* ---- status lanes (Open jobs on a computer) ---- */
+.lanes{display:grid;gap:20px;align-items:start}
+.lane{display:flex;flex-direction:column;gap:18px;background:color-mix(in srgb, var(--line) 35%, transparent);border-radius:18px;padding:12px;min-width:0}
+.lane > .job{margin:0}
+.laneempty{padding:26px 10px;text-align:center;color:var(--muted);font-size:14px;border:1px dashed var(--line);border-radius:14px}
+
+.lanehd{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-radius:12px;font-weight:700;font-size:15px}
+.lanehd.s-booked{background:color-mix(in srgb,var(--booked) 22%,transparent)} .lanehd.s-in_progress{background:color-mix(in srgb,var(--progress) 22%,transparent)} .lanehd.s-waiting_parts{background:color-mix(in srgb,var(--parts) 22%,transparent)}
+.lanehd b{font-size:13px;background:var(--panel);border-radius:10px;padding:1px 9px}
 </style>
 </head>
 <body>
@@ -903,7 +913,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.27.0";
+const APP_VERSION = "2.28.0";
 const APP_BUILD   = "2026-12-02";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -985,6 +995,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.28.0","2 Dec","Open jobs on a computer: status lanes (Booked in → In progress → Waiting for parts)"],
   ["2.27.0","2 Dec","Videos now kept 2 years like photos; stored bikes can have videos too"],
   ["2.26.0","2 Dec","Customers: Merge two customer records, or Split one that holds two people (⋯ menu on each customer)"],
   ["2.25.0","2 Dec","Activity: tap a customer’s name to open the job. Photos: add PDFs (up to 2 MB)"],
@@ -2816,6 +2827,16 @@ const waToWorkshop = job => waLink(WORKSHOP_WHATSAPP,
 const CARD_MIN = 420;   // narrowest a card may get on a computer before we drop a column
 const colsFor = w => w < 760 ? 1 : Math.max(2, Math.min(5, Math.floor((w - 56 + 26) / (CARD_MIN + 26))));
 // Deal cards into the shortest column, keeping their order left-to-right, top-to-bottom
+// Open jobs on a computer: one lane per status (Booked in → In progress → Waiting for parts), like a workshop board.
+// Used when all three lanes fit at a readable width; otherwise (and on every other tab) the normal grid.
+const LANE_MIN = 380;
+const lanesFit = w => (w - 56 - 2 * 20) / WORK_STATUSES.length >= LANE_MIN;
+function lanes(jobs){
+  return `<div class="lanes" style="grid-template-columns:repeat(${WORK_STATUSES.length},minmax(0,1fr))">${WORK_STATUSES.map(st => {
+    const js = jobs.filter(j => j.status === st);
+    return `<section class="lane" aria-label="${esc(STATUSES[st]?.label || st)}"><div class="lanehd s-${st}"><span>${esc(STATUSES[st]?.label || st)}</span><b>${js.length}</b></div>
+      ${js.length ? js.map(jobCard).join('') : `<div class="laneempty">No bikes ${st === 'booked' ? 'booked in' : st === 'in_progress' ? 'being worked on' : 'waiting for parts'}</div>`}</section>`; }).join('')}</div>`;
+}
 function masonry(jobs){
   const n = colsFor(window.innerWidth);
   if(n === 1) return `<div class="joblist">${jobs.map(jobCard).join('')}</div>`;
@@ -2851,7 +2872,8 @@ function balanceMason(){
 let masonMemo = {key:'', place:{}};
 window.addEventListener('load', () => VIEW !== 'tv' && balanceMason());
 let lastCols = colsFor(window.innerWidth);
-window.addEventListener('resize', () => { const n = colsFor(window.innerWidth); if(n !== lastCols && VIEW !== 'tv'){ lastCols = n; render(); } });
+let lastLanes = lanesFit(window.innerWidth);
+window.addEventListener('resize', () => { const n = colsFor(window.innerWidth), l = lanesFit(window.innerWidth); if((n !== lastCols || l !== lastLanes) && VIEW !== 'tv'){ lastCols = n; lastLanes = l; render(); } });
 
 function binView(list){
   const head = `<p class="binhint">Deleted jobs stay here for ${BIN_DAYS} days so they can be restored, then they're erased automatically.</p>`;
@@ -2948,7 +2970,9 @@ function renderBoard(){
       <button class="btn small qbbtn" data-act="qbo">📗 QuickBooks</button> <button class="btn small qbbtn" data-act="qb-csv">⬇ QuickBooks CSV</button></div>` : ''}
     ${!state.loaded ? `<div class="empty">Loading…</div>`
       : state.tab === 'bin' ? binView(binned)
-      : list.length ? (state.staff && state.view.jobs === 'list' ? jobList(list) : masonry(list)) + doneMore
+      : list.length ? (state.staff && state.view.jobs === 'list' ? jobList(list)
+          : state.staff && state.tab === 'open' && js === 'all' && lanesFit(window.innerWidth) ? lanes(list)
+          : masonry(list)) + doneMore
       : `<div class="empty">${state.tab==='toinvoice' ? (is !== 'all' ? 'No jobs with that status.' : 'No finished jobs yet.') : state.tab!=='open' ? (state.staff ? 'No completed jobs yet. Jobs land here once they’re invoiced and collected.' : 'No finished jobs yet.') : js !== 'all' ? 'No jobs with that status.'
           : state.staff ? 'No open jobs. Tap “+ New job” to book a bike in.'
           : 'Your bikes will show here once booked in.'}</div>`}`}
