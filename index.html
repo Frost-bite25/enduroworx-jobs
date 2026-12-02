@@ -867,6 +867,17 @@ html.light .collreq{background:#e3f6e9;border-color:#9fd6b0;color:#11632e}
 .stoform .two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 .stoform .chk{display:flex;align-items:center;gap:8px;margin:12px 0 2px;font-size:15px}
 .stoform .chk input{width:18px;height:18px}
+
+/* ---- PDFs in the Photos section ---- */
+.mdocs{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.mdocs li{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.mdocs a{flex:1;min-width:0;display:flex;gap:6px;color:inherit;text-decoration:none;font-weight:600}
+.mdocs a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .mdocs a:hover span{text-decoration:underline}
+.mdocs .mdsz{font-size:12px;color:var(--muted);white-space:nowrap}
+/* ---- Activity: customer name opens the job ---- */
+.lg-open{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.lg-open b{color:var(--accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.lg-open:hover b{text-decoration-thickness:2px}
 </style>
 </head>
 <body>
@@ -884,7 +895,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.24.4";
+const APP_VERSION = "2.25.0";
 const APP_BUILD   = "2026-12-02";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -966,6 +977,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.25.0","2 Dec","Activity: tap a customer’s name to open the job. Photos: add PDFs (up to 2 MB)"],
   ["2.24.4","2 Dec","Privacy policy and Terms of use pages (needed for QuickBooks approval), linked at the bottom of the app"],
   ["2.24.3","2 Dec","Live app only uses QuickBooks once it’s linked to Erik’s books; until then ✓ Invoice offers “Mark invoiced only”"],
   ["2.24.2","2 Dec","Customers page: Jobs and Storage now open on the tab where that customer’s jobs or bikes actually are, filtered by the customer (not by name search), with a Show all button"],
@@ -1878,29 +1890,36 @@ function addNote(id){
 const MEDIA_UPLOAD_URL = "https://enduroworx-media.enduroworx.workers.dev";
 const mediaOk = () => B()?.mode !== 'live' || !!MEDIA_UPLOAD_URL;
 // Automatic clean-up (Cloudflare rules in worker/lifecycle.json): photos kept 2 years, videos 3 months, bin 30 days
-const KEEP_DAYS = {image:730, video:90};
+const KEEP_DAYS = {image:730, video:90, pdf:730};
+const PDF_MAX_MB = 2;
+const isDoc = m => m.type === 'pdf';
+const isPdfFile = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
 const mediaExpired = m => !!m.key && Date.now() - (m.t||0) > (KEEP_DAYS[m.type] || 730) * 864e5;
 const jobMedia = job => Object.entries(job.media || {}).map(([mid, m]) => ({id:mid, ...m})).filter(m => !m.deleted && !mediaExpired(m)).sort((a,b) => (a.t||0) - (b.t||0));
 const PLAY_ICON = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#000a"/><path d="M10 8l6 4-6 4z" fill="#fff"/></svg>`;
 // Stored bikes: photos only, kept for as long as the bike's record exists (no automatic clean-up)
 const stoMedia = s => Object.entries(s.media || {}).map(([mid, m]) => ({id:mid, ...m})).filter(m => !m.deleted).sort((a,b) => (a.t||0) - (b.t||0));
-const mediaOf = (rec, kind) => kind === 'sto' ? stoMedia(rec) : jobMedia(rec);
+const mediaOf = (rec, kind) => (kind === 'sto' ? stoMedia(rec) : jobMedia(rec)).filter(m => !isDoc(m));   // photos & videos (lightbox)
+const docsOf  = (rec, kind) => (kind === 'sto' ? stoMedia(rec) : jobMedia(rec)).filter(isDoc);                 // PDFs
 const recOf = (kind, id) => kind === 'sto' ? state.storage[id] : state.jobs[id];
 const updRec = (kind, id, p) => kind === 'sto' ? B().updateStorage(id, p) : B().updateJob(id, p);
 function mediaPanel(job, kind){
-  const id = job.id, sto = kind === 'sto', list = mediaOf(job, kind), staff = state.staff, open = state.mediaOpen.has(id);
-  if(!list.length && !(staff && mediaOk())) return '';
-  const nP = list.filter(m => m.type !== 'video').length, nV = list.length - nP;
-  const sum = list.length ? [nP && `<b>${nP}</b> photo${nP===1?'':'s'}`, nV && `<b>${nV}</b> video${nV===1?'':'s'}`].filter(Boolean).join(' · ') : '';
+  const id = job.id, sto = kind === 'sto', list = mediaOf(job, kind), docs = docsOf(job, kind), staff = state.staff, open = state.mediaOpen.has(id);
+  if(!list.length && !docs.length && !(staff && mediaOk())) return '';
+  const nP = list.filter(m => m.type !== 'video').length, nV = list.length - nP, nD = docs.length;
+  const sum = [nP && `<b>${nP}</b> photo${nP===1?'':'s'}`, nV && `<b>${nV}</b> video${nV===1?'':'s'}`, nD && `<b>${nD}</b> PDF${nD===1?'':'s'}`].filter(Boolean).join(' · ');
+  const kb = n => n ? (n >= 1048576 ? `${(n/1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n/1024))} KB`) : '';
   const k = sto ? ' data-kind="sto"' : '';
   return `<details class="parts mediap" data-id="${id}"${k} ${open?'open':''}>
     <summary>📷 Photos <span class="psum">${sum}</span></summary>
     ${list.length ? `<div class="mgrid">${list.map((m,i) => `<button class="mthumb" data-act="media-view" data-id="${id}"${k} data-i="${i}" title="${esc(m.caption||'')}">
         ${m.type==='video' && !m.thumb ? `<span class="mnothumb">🎬</span>` : `<img src="${m.thumb || m.url}" alt="${esc(m.caption||'Photo')}" loading="lazy">`}${m.type==='video' ? `<span class="mplay">${PLAY_ICON}</span>` : ''}
         ${m.itemText ? `<span class="mtag">${esc(m.itemText)}</span>` : ''}</button>`).join('')}</div>` : ''}
-    ${staff && mediaOk() ? `<div class="madd"><label class="btn small">📷 Add ${sto ? 'photos' : 'photos / videos'}<input type="file" accept="${sto ? (IS_IOS ? 'image/*' : 'image/*,.heic,.heif') : MEDIA_ACCEPT}" multiple hidden data-media-up="${id}"${k}></label>
+    ${docs.length ? `<ul class="mdocs">${docs.map(d => `<li><a href="${esc(d.url)}" target="_blank" rel="noopener">📄 <span>${esc(d.name || 'Document.pdf')}</span></a>
+        <span class="mdsz">${esc(kb(d.size))}</span>${staff ? `<button class="x" data-act="doc-del" data-id="${esc(id)}" data-mid="${esc(d.id)}"${k} aria-label="Delete PDF" title="Delete">×</button>` : ''}</li>`).join('')}</ul>` : ''}
+    ${staff && mediaOk() ? `<div class="madd"><label class="btn small">📷 Add ${sto ? 'photos / PDFs' : 'photos / videos / PDFs'}<input type="file" accept="${sto ? (IS_IOS ? 'image/*,application/pdf' : 'image/*,.heic,.heif,application/pdf,.pdf') : MEDIA_ACCEPT}" multiple hidden data-media-up="${id}"${k}></label>
       <span class="hint">${sto ? 'Photograph the bike’s condition when it comes in (all sides, odometer, any marks). Kept for as long as the bike’s record is kept. The customer can see them.'
-        : 'From the iPhone: take new or pick from Photos (incl. Meta glasses). On the Mac: drop files here. Photos are kept 2 years, videos 3 months.'}</span></div>` : ''}
+        : 'From the iPhone: take new or pick from Photos (incl. Meta glasses). On the Mac: drop files here. Photos are kept 2 years, videos 3 months.'} PDFs up to ${PDF_MAX_MB} MB (quotes, invoices, manuals).</span></div>` : ''}
   </details>`;
 }
 const MEDIA_MAX_MB = 95;
@@ -1910,7 +1929,7 @@ const MEDIA_MAX_MB = 95;
 const HEIC_LIB = 'https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/heic-to.js';
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 // iPhone: plain picker, so iOS hands over JPEGs. Elsewhere HEIC is listed by name so Windows shows those files too.
-const MEDIA_ACCEPT = IS_IOS ? 'image/*,video/*' : 'image/*,video/*,.heic,.heif';
+const MEDIA_ACCEPT = IS_IOS ? 'image/*,video/*,application/pdf' : 'image/*,video/*,.heic,.heif,application/pdf,.pdf';
 const HEIC_NAME = /\.(heic|heif)$/i;
 // Windows often gives HEIC (and other) files no type, so fall back to the file name
 const isPhotoFile = f => f.type.startsWith('image/') || HEIC_NAME.test(f.name) || (!f.type && /\.(jpe?g|png|gif|webp|avif|bmp)$/i.test(f.name));
@@ -1985,9 +2004,9 @@ const extOf = f => { const e = (f.name.split('.').pop() || '').toLowerCase(); re
 // ---- Upload tray: a panel at the bottom of the screen showing each photo/video with its own progress bar ----
 const tray = {el:null, items:[], hideT:null, seq:0};
 function trayAdd(f, jobId, kind){
-  const job = recOf(kind, jobId) || {}, isVid = isVideoFile(f);
-  const it = {id:++tray.seq, isVid, job:job.customer || 'Job', pct:0, state:'wait', msg:'Waiting…', thumb:''};
-  if(!isVid && /^image\/(jpe?g|png|webp|gif)$/i.test(f.type)) it.thumb = URL.createObjectURL(f);
+  const job = recOf(kind, jobId) || {}, isPdf = isPdfFile(f), isVid = !isPdf && isVideoFile(f);
+  const it = {id:++tray.seq, isVid, isPdf, job:job.customer || 'Job', pct:0, state:'wait', msg:'Waiting…', thumb:''};
+  if(!isVid && !isPdf && /^image\/(jpe?g|png|webp|gif)$/i.test(f.type)) it.thumb = URL.createObjectURL(f);
   tray.items.push(it); clearTimeout(tray.hideT); trayDraw(); return it;
 }
 function traySet(it, patch){ Object.assign(it, patch); trayDraw(); }
@@ -1996,7 +2015,7 @@ function trayDraw(){
     tray.el.addEventListener('click', e => { if(e.target.closest('[data-tray=close]')) trayClear(); }); }
   const its = tray.items; if(!its.length){ tray.el.hidden = true; return; }
   const done = its.filter(x => x.state === 'done').length, fail = its.filter(x => x.state === 'fail').length;
-  const busy = its.length - done - fail, kind = its.every(x => x.isVid) ? 'video' : its.some(x => x.isVid) ? 'file' : 'photo';
+  const busy = its.length - done - fail, kind = its.every(x => x.isVid) ? 'video' : its.every(x => x.isPdf) ? 'PDF' : its.some(x => x.isVid || x.isPdf) ? 'file' : 'photo';
   const pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   const head = busy ? `Uploading ${done + fail + 1} of ${its.length}… <span>Keep this page open</span>`
     : fail ? `${done ? `✓ ${pl(done, kind)} added · ` : ''}<b class="bad">${fail} failed</b>`
@@ -2005,8 +2024,8 @@ function trayDraw(){
   tray.el.className = busy ? 'busy' : fail ? 'fail' : 'ok';
   tray.el.innerHTML = `<div class="uthead"><div class="utttl">${head}</div>${busy ? '' : `<button class="utx" data-tray="close" aria-label="Close">×</button>`}</div>
     <div class="utlist">${its.map((x, i) => `<div class="utrow ${x.state}">
-      <div class="utthumb">${x.thumb ? `<img src="${x.thumb}" alt="" onerror="this.remove()">` : ''}<span>${x.isVid ? '🎬' : '📷'}</span></div>
-      <div class="utmid"><div class="utname">${esc(x.job)} · ${x.isVid ? 'video' : 'photo'} ${i + 1}</div>
+      <div class="utthumb">${x.thumb ? `<img src="${x.thumb}" alt="" onerror="this.remove()">` : ''}<span>${x.isPdf ? '📄' : x.isVid ? '🎬' : '📷'}</span></div>
+      <div class="utmid"><div class="utname">${esc(x.job)} · ${x.isPdf ? 'PDF' : x.isVid ? 'video' : 'photo'} ${i + 1}</div>
         <div class="utbar"><i style="width:${x.state === 'done' ? 100 : Math.round(x.pct)}%"></i></div></div>
       <div class="utstate">${x.state === 'done' ? '✓ Done' : x.state === 'fail' ? '✕ Failed' : x.state === 'wait' ? 'Waiting' : `${Math.round(x.pct)}%`}</div>
       ${x.state === 'fail' ? `<div class="uterr">${esc(x.msg)}</div>` : x.state === 'work' && x.msg ? `<div class="utmsg">${esc(x.msg)}</div>` : ''}
@@ -2016,21 +2035,27 @@ function trayDraw(){
 function trayClear(){ clearTimeout(tray.hideT); tray.items.forEach(x => x.thumb && URL.revokeObjectURL(x.thumb)); tray.items = []; trayDraw(); }
 
 async function uploadMedia(id, files, kind){
-  const sto = kind === 'sto', all = [...files]; files = all.filter(f => isPhotoFile(f) || (!sto && isVideoFile(f)));
+  const sto = kind === 'sto', all = [...files]; files = all.filter(f => isPdfFile(f) || isPhotoFile(f) || (!sto && isVideoFile(f)));
   if(files.length < all.length) toast(`${all.length - files.length} file${all.length - files.length === 1 ? ` isn’t a ${sto ? 'photo' : 'photo or video'}` : `s aren’t ${sto ? 'photos' : 'photos or videos'}`}, so ${all.length - files.length === 1 ? 'it was' : 'they were'} skipped`);
   if(!files.length) return;
   const live = B().mode === 'live', grp = sto ? 'sto' : undefined;
   const rows = files.map(f => trayAdd(f, id, kind));
   for(let k = 0; k < files.length; k++){
-    const f = files[k], it = rows[k], isVid = it.isVid;
+    const f = files[k], it = rows[k], isVid = it.isVid, isPdf = it.isPdf;
     // progress: preparing 0-10%, main file 10-90%, preview picture 90-97%, saving to the job 97-100%
     const main = p => traySet(it, {pct:10 + p * .8, msg:''});
     try{
       traySet(it, {state:'work', pct:2, msg:'Preparing…'});
       if(isVid && !live) throw new Error('videos only work on the live site');
+      if(isPdf && f.size > PDF_MAX_MB * 1048576) throw new Error(`it’s ${(f.size/1048576).toFixed(1)} MB; PDFs can be up to ${PDF_MAX_MB} MB`);
       if(isVid && f.size > MEDIA_MAX_MB * 1048576) throw new Error(`it’s ${Math.round(f.size/1048576)} MB; the max is ${MEDIA_MAX_MB} MB, so trim it shorter first`);
       const entry = {by:myName(), byUid:state.user.uid, t:Date.now()};
-      if(!live){
+      if(isPdf){
+        const name = (f.name || 'Document.pdf').slice(0, 120);
+        if(!live){ const url = await new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = bad; r.readAsDataURL(f); });
+          Object.assign(entry, {type:'pdf', url, name, size:f.size}); }
+        else { traySet(it, {pct:10, msg:''}); const up = await putMedia(id, f, 'pdf', main, grp); Object.assign(entry, {type:'pdf', url:up.url, key:up.key, name, size:up.size}); }
+      } else if(!live){
         const img = await openPhoto(f, m => traySet(it, {msg:m})), big = photoAt(img, 1600), small = photoAt(img, 360);
         traySet(it, {pct:90, msg:''});
         Object.assign(entry, {type:'image', url:big.url, thumb:small.url, w:big.w, h:big.h});
@@ -2053,7 +2078,7 @@ async function uploadMedia(id, files, kind){
       traySet(it, {pct:97, msg:'Saving…'});
       await updRec(kind, id, {[`media.${uid()}`]:entry, ...touch()});
       traySet(it, {state:'done', pct:100, msg:''});
-    }catch(e){ traySet(it, {state:'fail', msg:`Could not add this ${isVid ? 'video' : 'photo'}: ${e.message}`}); }
+    }catch(e){ traySet(it, {state:'fail', msg:`Could not add this ${isPdf ? 'PDF' : isVid ? 'video' : 'photo'}: ${e.message}`}); }
   }
 }
 let lb = null;
@@ -2341,7 +2366,7 @@ function readOnly(b){
   loud.forEach(k => { if(b[k]) b[k] = async () => { toast(RO_MSG); }; });
   quiet.forEach(k => { if(b[k]) b[k] = async () => {}; });
 }
-const RO_ACTS = new Set(['bin-restore','bin-erase','accounts','add','add-item','add-labour','add-note','add-part','collected','cust-book','del-item','del-job','del-note','del-part',
+const RO_ACTS = new Set(['doc-del','bin-restore','bin-erase','accounts','add','add-item','add-labour','add-note','add-part','collected','cust-book','del-item','del-job','del-note','del-part',
   'edit-cost','edit-job','edit-text','invoiced','new-job','notify','ready','reopen','remove','save-profile','seen-all','part-name','part-price','part-qty',
   'sto-new','sto-edit','sto-acc','sto-remind','sto-inv','sto-uninv','sto-out','sto-back','sto-del','sto-seen','sto-plan','sto-cust-new','sto-tadd','sto-tprice','sto-tdel','sto-tick','sto-qb','sto-invoice','sto-pdf','sto-sendinv']);
 if(IS_PREVIEW && PREVIEW_READ_ONLY){
@@ -2415,7 +2440,7 @@ function logRow(e, showJob){
     <div class="lg-time">${t}</div>
     <div class="lg-body">
       <div class="lg-head"><b>${esc(e.who)}</b> <span class="lg-kind ${e.kind}">${e.kind === 'staff' ? 'staff' : 'customer'}</span>
-        ${showJob ? `<span class="lg-job">${esc(e.customer)}${e.bike ? ` · ${esc(e.bike)}` : ''}</span>` : ''}</div>
+        ${showJob ? `<button class="lg-job lg-open" data-act="log-open" data-id="${esc(e.jobId||'')}" title="Open this job"><b>${esc(e.customer || 'Job')}</b>${e.bike ? ` · ${esc(e.bike)}` : ''}</button>` : ''}</div>
       <ul>${(e.details||[e.summary]).map(d => `<li>${esc(d)}</li>`).join('')}</ul>
     </div></div>`;
 }
@@ -4476,6 +4501,17 @@ app.addEventListener('click', async e => {
       act(() => B().updateJob(id, {[`parts.${b.dataset.part}.price`]:parseCost(v), ...touch()})); break; }
     case 'add-note': addNote(id); break;
     case 'media-view': openLightbox(id, +b.dataset.i, b.dataset.kind); break;
+    case 'log-open': {   // Activity: tap a customer's name to open that job
+      if(state.jobs[id]) openFull(id);
+      else if(state.storage?.[id]){ state.page = 'storage'; state.stoFilter = 'all'; state.drafts.ssearch = state.storage[id].customer || ''; render(); }
+      else if(state.bin?.[id]){ state.actTab = 'bin'; render(); toast('That job is in the Bin'); }
+      else toast('That job has been deleted');
+      break; }
+    case 'doc-del': {
+      const rec = recOf(b.dataset.kind, id), m = rec?.media?.[b.dataset.mid]; if(!m) break;
+      if(!confirm(`Delete “${m.name || 'this PDF'}”? It goes to the bin and is removed for good after 30 days.`)) break;
+      act(async () => { await updRec(b.dataset.kind, id, {[`media.${b.dataset.mid}.deleted`]:Date.now(), [`media.${b.dataset.mid}.deletedBy`]:myName(), ...touch()}); binMedia([m.key]); });
+      break; }
     // ---- storage ----
     case 'sto-tab': state.stoTab = b.dataset.tab; state.stoFilter = 'all'; render(); break;
     case 'sto-filter': state.stoFilter = b.dataset.f; render(); break;

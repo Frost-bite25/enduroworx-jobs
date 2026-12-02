@@ -14,7 +14,8 @@ const VIDEO = new Set(['mp4','mov','m4v','webm']);
 const KEY_RE = /^(jobs|img|vid)\/[A-Za-z0-9_-]+\/[a-z0-9]+-[a-z0-9]+\.[a-z0-9]+$/;
 const INV_RE = /^inv\/[a-f0-9]{36}\/[A-Za-z0-9-]{1,24}\.pdf$/;
 const TYPES = {jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp', heic:'image/heic',
-               mp4:'video/mp4', mov:'video/quicktime', m4v:'video/x-m4v', webm:'video/webm'};
+               mp4:'video/mp4', mov:'video/quicktime', m4v:'video/x-m4v', webm:'video/webm', pdf:'application/pdf'};
+const PDF_MAX = 2 * 1024 * 1024;   // PDFs in a job's Photos section: up to 2 MB
 let jwksCache = null;
 
 export default {
@@ -59,6 +60,7 @@ async function upload(req, env, url, cors) {
   const max = Number(env.MAX_MB || 95) * 1024 * 1024;
   const len = Number(req.headers.get('Content-Length') || 0);
   if (len > max) throw fail(`File too big (max ${env.MAX_MB || 95} MB)`, 413);
+  if (ext === 'pdf' && len > PDF_MAX) throw fail('PDF too big (max 2 MB)', 413);
   // Videos (and their preview pictures, group=vid) go under vid/ so they expire sooner than photos
   const group = VIDEO.has(ext) || url.searchParams.get('group') === 'vid' ? 'vid' : 'img';
   const key = `${group}/${job}/${Date.now().toString(36)}-${rand(16)}.${ext}`;
@@ -67,6 +69,7 @@ async function upload(req, env, url, cors) {
     customMetadata: {by: who, job}
   });
   if (obj.size > max) { await env.MEDIA.delete(key); throw fail('File too big', 413); }
+  if (ext === 'pdf' && obj.size > PDF_MAX) { await env.MEDIA.delete(key); throw fail('PDF too big (max 2 MB)', 413); }
   return json({key, url: `${url.origin}/m/${key}`, size: obj.size}, 200, cors);
 }
 
