@@ -903,7 +903,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.26.0";
+const APP_VERSION = "2.27.0";
 const APP_BUILD   = "2026-12-02";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -985,6 +985,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.27.0","2 Dec","Videos now kept 2 years like photos; stored bikes can have videos too"],
   ["2.26.0","2 Dec","Customers: Merge two customer records, or Split one that holds two people (⋯ menu on each customer)"],
   ["2.25.0","2 Dec","Activity: tap a customer’s name to open the job. Photos: add PDFs (up to 2 MB)"],
   ["2.24.4","2 Dec","Privacy policy and Terms of use pages (needed for QuickBooks approval), linked at the bottom of the app"],
@@ -1898,8 +1899,9 @@ function addNote(id){
 // the live site will store them in Cloudflare R2 (MEDIA_UPLOAD_URL), so until that's set the Add button is hidden.
 const MEDIA_UPLOAD_URL = "https://enduroworx-media.enduroworx.workers.dev";
 const mediaOk = () => B()?.mode !== 'live' || !!MEDIA_UPLOAD_URL;
-// Automatic clean-up (Cloudflare rules in worker/lifecycle.json): photos kept 2 years, videos 3 months, bin 30 days
-const KEEP_DAYS = {image:730, video:90, pdf:730};
+// Automatic clean-up (Cloudflare rules in worker/lifecycle.json): job photos, videos and PDFs kept 2 years, bin 30 days.
+// Stored bikes' files (sto/) are kept for as long as the storage record is.
+const KEEP_DAYS = {image:730, video:730, pdf:730};
 const PDF_MAX_MB = 2;
 const isDoc = m => m.type === 'pdf';
 const isPdfFile = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
@@ -1926,9 +1928,9 @@ function mediaPanel(job, kind){
         ${m.itemText ? `<span class="mtag">${esc(m.itemText)}</span>` : ''}</button>`).join('')}</div>` : ''}
     ${docs.length ? `<ul class="mdocs">${docs.map(d => `<li><a href="${esc(d.url)}" target="_blank" rel="noopener">📄 <span>${esc(d.name || 'Document.pdf')}</span></a>
         <span class="mdsz">${esc(kb(d.size))}</span>${staff ? `<button class="x" data-act="doc-del" data-id="${esc(id)}" data-mid="${esc(d.id)}"${k} aria-label="Delete PDF" title="Delete">×</button>` : ''}</li>`).join('')}</ul>` : ''}
-    ${staff && mediaOk() ? `<div class="madd"><label class="btn small">📷 Add ${sto ? 'photos / PDFs' : 'photos / videos / PDFs'}<input type="file" accept="${sto ? (IS_IOS ? 'image/*,application/pdf' : 'image/*,.heic,.heif,application/pdf,.pdf') : MEDIA_ACCEPT}" multiple hidden data-media-up="${id}"${k}></label>
-      <span class="hint">${sto ? 'Photograph the bike’s condition when it comes in (all sides, odometer, any marks). Kept for as long as the bike’s record is kept. The customer can see them.'
-        : 'From the iPhone: take new or pick from Photos (incl. Meta glasses). On the Mac: drop files here. Photos are kept 2 years, videos 3 months.'} PDFs up to ${PDF_MAX_MB} MB (quotes, invoices, manuals).</span></div>` : ''}
+    ${staff && mediaOk() ? `<div class="madd"><label class="btn small">📷 Add photos / videos / PDFs<input type="file" accept="${MEDIA_ACCEPT}" multiple hidden data-media-up="${id}"${k}></label>
+      <span class="hint">${sto ? 'Photograph or film the bike’s condition when it comes in (all sides, odometer, any marks; a quick walk-around video works well). Kept for as long as the bike’s record is kept. The customer can see them.'
+        : 'From the iPhone: take new or pick from Photos (incl. Meta glasses). On the Mac: drop files here. Photos and videos are kept for 2 years.'} PDFs up to ${PDF_MAX_MB} MB (quotes, invoices, manuals).</span></div>` : ''}
   </details>`;
 }
 const MEDIA_MAX_MB = 95;
@@ -2044,8 +2046,8 @@ function trayDraw(){
 function trayClear(){ clearTimeout(tray.hideT); tray.items.forEach(x => x.thumb && URL.revokeObjectURL(x.thumb)); tray.items = []; trayDraw(); }
 
 async function uploadMedia(id, files, kind){
-  const sto = kind === 'sto', all = [...files]; files = all.filter(f => isPdfFile(f) || isPhotoFile(f) || (!sto && isVideoFile(f)));
-  if(files.length < all.length) toast(`${all.length - files.length} file${all.length - files.length === 1 ? ` isn’t a ${sto ? 'photo' : 'photo or video'}` : `s aren’t ${sto ? 'photos' : 'photos or videos'}`}, so ${all.length - files.length === 1 ? 'it was' : 'they were'} skipped`);
+  const sto = kind === 'sto', all = [...files]; files = all.filter(f => isPdfFile(f) || isPhotoFile(f) || isVideoFile(f));
+  if(files.length < all.length) toast(`${all.length - files.length} file${all.length - files.length === 1 ? ' isn’t a photo, video or PDF' : 's aren’t photos, videos or PDFs'}, so ${all.length - files.length === 1 ? 'it was' : 'they were'} skipped`);
   if(!files.length) return;
   const live = B().mode === 'live', grp = sto ? 'sto' : undefined;
   const rows = files.map(f => trayAdd(f, id, kind));
@@ -2071,9 +2073,9 @@ async function uploadMedia(id, files, kind){
       } else if(isVid){
         const poster = await videoPoster(f);
         traySet(it, {pct:10, msg:''});
-        const up = await putMedia(id, f, extOf(f), main);
+        const up = await putMedia(id, f, extOf(f), main, grp);
         traySet(it, {pct:92});
-        const th = poster?.blob ? await putMedia(id, poster.blob, 'jpg', null, 'vid') : null;
+        const th = poster?.blob ? await putMedia(id, poster.blob, 'jpg', null, grp || 'vid') : null;
         Object.assign(entry, {type:'video', url:up.url, key:up.key, size:up.size, ...(th ? {thumb:th.url, thumbKey:th.key} : {}), ...(poster ? {w:poster.w, h:poster.h} : {})});
       } else {
         const img = await openPhoto(f, m => traySet(it, {msg:m}));

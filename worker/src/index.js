@@ -7,11 +7,11 @@
 //  Cron (wrangler.toml [triggers]): 23:30 and 01:30 SA time, starts the nightly backup in the
 //        enduroworx-backups repo (needs the secret GH_BACKUP_TOKEN: fine-grained, that repo only, Actions read & write).
 //  /qb/...  QuickBooks Online link: see src/qb.js
-// Clean-up is done by R2 lifecycle rules (worker/lifecycle.json): img/ 2 years, vid/ 3 months, bin/ 30 days.
+// Clean-up is done by R2 lifecycle rules (worker/lifecycle.json): img/ and vid/ 2 years, bin/ 30 days; sto/ kept.
 import {handleQb, nightlyItemSync} from './qb.js';
 const JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const VIDEO = new Set(['mp4','mov','m4v','webm']);
-const KEY_RE = /^(jobs|img|vid)\/[A-Za-z0-9_-]+\/[a-z0-9]+-[a-z0-9]+\.[a-z0-9]+$/;
+const KEY_RE = /^(jobs|img|vid|sto)\/[A-Za-z0-9_-]+\/[a-z0-9]+-[a-z0-9]+\.[a-z0-9]+$/;
 const INV_RE = /^inv\/[a-f0-9]{36}\/[A-Za-z0-9-]{1,24}\.pdf$/;
 const TYPES = {jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp', heic:'image/heic',
                mp4:'video/mp4', mov:'video/quicktime', m4v:'video/x-m4v', webm:'video/webm', pdf:'application/pdf'};
@@ -61,8 +61,10 @@ async function upload(req, env, url, cors) {
   const len = Number(req.headers.get('Content-Length') || 0);
   if (len > max) throw fail(`File too big (max ${env.MAX_MB || 95} MB)`, 413);
   if (ext === 'pdf' && len > PDF_MAX) throw fail('PDF too big (max 2 MB)', 413);
-  // Videos (and their preview pictures, group=vid) go under vid/ so they expire sooner than photos
-  const group = VIDEO.has(ext) || url.searchParams.get('group') === 'vid' ? 'vid' : 'img';
+  // Stored bikes' files (group=sto) go under sto/, which has no clean-up rule: kept as long as the storage record.
+  // Job videos (and their preview pictures, group=vid) go under vid/, everything else under img/ (both 2 years).
+  const g = url.searchParams.get('group');
+  const group = g === 'sto' ? 'sto' : VIDEO.has(ext) || g === 'vid' ? 'vid' : 'img';
   const key = `${group}/${job}/${Date.now().toString(36)}-${rand(16)}.${ext}`;
   const obj = await env.MEDIA.put(key, req.body, {
     httpMetadata: {contentType: TYPES[ext], cacheControl: 'public, max-age=31536000, immutable'},

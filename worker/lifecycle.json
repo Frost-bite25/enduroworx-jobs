@@ -14,7 +14,7 @@
       }
     },
     {
-      "id": "videos-3-months",
+      "id": "videos-2-years",
       "enabled": true,
       "conditions": {
         "prefix": "vid/"
@@ -22,7 +22,7 @@
       "deleteObjectsTransition": {
         "condition": {
           "type": "Age",
-          "maxAge": 7776000
+          "maxAge": 63072000
         }
       }
     },
