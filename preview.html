@@ -883,7 +883,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.24.2";
+const APP_VERSION = "2.24.3";
 const APP_BUILD   = "2026-12-01";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -965,6 +965,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.24.3","2 Dec","Live app only uses QuickBooks once it’s linked to Erik’s books; until then ✓ Invoice offers “Mark invoiced only”"],
   ["2.24.2","2 Dec","Customers page: Jobs and Storage now open on the tab where that customer’s jobs or bikes actually are, filtered by the customer (not by name search), with a Show all button"],
   ["2.24.1","2 Dec","One menu at the top right for Export, Update products, light/dark theme, customer QR code, Staff access and Sign out; QR code back on phones"],
   ["2.24.0","2 Dec","Staff access: owners (Erik, Shannon) tick what each staff member may do: prices, invoicing, messages, customers, storage, activity, delete, export; See the app as …"],
@@ -3054,6 +3055,7 @@ async function sendStoToQuickBooks(s, key, knownSt){
     if(!st.connected){ toast('Connect QuickBooks first'); return openQbOnlineDialog(); }
     if(IS_PREVIEW && st.mode !== 'sandbox') return toast('The preview only sends to the QuickBooks test company, never to the real books');
   }
+  if(!IS_PREVIEW && st.mode !== 'production') return toast('QuickBooks isn’t linked to Erik’s books yet');
   const ex = stoExtras(s), reg = s.reg ? ` · ${regOf(s)}` : '', no = stoQbNo(s, key);
   const lines = [{kind: 'storage', desc: `Storage ${perLabel(p)} · ${s.bike || 'bike'}${reg}`, qty: 1, rate: +s.fee},
     ...ex.map(t => ({kind: 'storage', desc: `Extra: ${t.text}`, qty: 1, rate: +t.price}))];
@@ -3675,6 +3677,7 @@ async function sendToQuickBooks(job, o = {}){
     // The preview holds made-up jobs: never let them reach Erik's real books
     if(IS_PREVIEW && st.mode !== 'sandbox') return toast('The preview only sends to the QuickBooks test company, never to the real books');
   }
+  if(!IS_PREVIEW && st.mode !== 'production') return toast('QuickBooks isn’t linked to Erik’s books yet');
   if(o.ask !== false && !await askYes(`Create invoice ${no} for ${job.customer} (${money(s.invoice)}) in ${qbWhere(st)}?`)) return;
   toast('Sending to QuickBooks…');
   try{
@@ -3705,6 +3708,7 @@ async function qbConn(){
     if(!st.keys) return {why:'QuickBooks isn’t set up yet'};
     if(!st.connected) return {why:'QuickBooks isn’t connected'};
     if(IS_PREVIEW && st.mode !== 'sandbox') return {why:'The preview only sends to the QuickBooks test company'};
+    if(!IS_PREVIEW && st.mode !== 'production') return {why:'QuickBooks isn’t linked to Erik’s books yet'};
     return {st};
   }catch(e){ return {why:'Couldn’t reach QuickBooks (' + e.message + ')'}; }
 }
@@ -3861,8 +3865,11 @@ function qbAfterReturn(){
 async function loadQbItems(){
   if(state.qbItems || !state.staff || !B().idToken) return;
   state.qbItems = []; state.qbItemsBusy = true; state.qbItemsErr = '';
-  try{ const d = await qbCall('/items'); state.qbItems = d.items || []; state.qbItemsAt = d.syncedAt || 0; state.qbItemsMode = d.mode || ''; }
-  catch(e){ console.warn('QuickBooks products not loaded', e); state.qbItems = null; state.qbItemsErr = e.message; }
+  try{
+    const d = await qbCall('/items');
+    if(!IS_PREVIEW && d.mode && d.mode !== 'production') throw new Error('QuickBooks isn’t linked to Erik’s books yet, so there are no products to show');
+    state.qbItems = d.items || []; state.qbItemsAt = d.syncedAt || 0; state.qbItemsMode = d.mode || ''; }
+  catch(e){ console.warn('QuickBooks products not loaded', e); state.qbItems = []; state.qbItemsErr = e.message; }   // [] so it isn't asked again on every screen change
   state.qbItemsBusy = false;
 }
 /* ---------- Staff access (owners) ---------- */
@@ -3909,6 +3916,7 @@ function openStaffAccess(){
 /* ---------- Products page (staff): read-only copy of QuickBooks products & services ---------- */
 async function showProducts(){
   state.page = 'products'; render();
+  if(state.qbItemsErr) state.qbItems = null;   // try again when the page is opened
   if(!state.qbItems){ await loadQbItems(); if(state.page === 'products') render(); }
 }
 const prodKind = it => it.type === 'Service' ? 'service' : ['Inventory', 'NonInventory'].includes(it.type) ? 'part' : 'other';
@@ -3933,7 +3941,7 @@ function renderProducts(){
       <div class="pl-stock">${stock(it)}</div></div>`;
   };
   const body = state.qbItemsBusy ? `<div class="empty">Loading products from QuickBooks…</div>`
-    : state.qbItemsErr ? `<div class="empty">Couldn’t load the products: ${esc(state.qbItemsErr)}<br><br><button class="btn" data-act="qbo">📗 QuickBooks Online…</button></div>`
+    : state.qbItemsErr && !all.length ? `<div class="empty">Couldn’t load the products: ${esc(state.qbItemsErr)}<br><br><button class="btn" data-act="qbo">📗 QuickBooks Online…</button></div>`
     : !all.length ? `<div class="empty">No products yet. Connect QuickBooks, then tap <b>↻ Update products</b>.<br><br><button class="btn" data-act="qbo">📗 QuickBooks Online…</button></div>`
     : !list.length ? `<div class="empty">No products match${q ? ' your search' : ''}.</div>`
     : `<div class="plist"><div class="pl-head"><div>Name</div><div>Category</div><div>SKU</div><div>Type</div><div>Price</div><div>Stock</div></div>${list.map(row).join('')}</div>`;

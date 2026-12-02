@@ -8,12 +8,30 @@ service cloud.firestore {
     // Nightly GitHub backup: read-only, can't change anything
     function backupList() { return ['enduroworx@manapp.co.za']; }
 
+    // Owners: full access, and the only ones who can change staff access. Must match OWNERS in index.html.
+    function ownerList() { return ['erik@enduroworx.co.za', '+27832716949', 'shannon@manapp.co.za']; }
+
     function signedIn()   { return request.auth != null; }
     // Only a proven (verified) email counts: email-link sign-in and the "set password" email both verify it
     function myEmail()    { return request.auth.token.get('email_verified', false) == true ? request.auth.token.get('email', '').lower() : ''; }
     function myPhone()    { return request.auth.token.get('phone_number', ''); }
     function isStaff()    { return signedIn() && (myEmail() in staffList() || myPhone() in staffList()); }
     function isBackup()   { return signedIn() && myEmail() in backupList(); }
+    function isOwner()    { return isStaff() && (myEmail() in ownerList() || myPhone() in ownerList()); }
+    // A ticked permission on the Staff access screen (meta/access, keyed by the person's email)
+    function can(p) {
+      return isOwner() || (isStaff() && exists(/databases/$(db)/documents/meta/access)
+        && get(/databases/$(db)/documents/meta/access).data.get('perms', {}).get(myEmail(), {}).get(p, false) == true);
+    }
+    // Staff edits to a job: binning/restoring needs "delete", marking invoiced needs "invoice"
+    // (collecting a bike that's already invoiced, awaiting → invoiced, is allowed for everyone)
+    function staffJobUpdateOk() {
+      let oldStatus = resource.data.get('status', '');
+      let newStatus = request.resource.data.get('status', '');
+      return (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['deletedAt', 'deletedBy']) || can('delete'))
+        && (!(newStatus in ['awaiting', 'invoiced']) || newStatus == oldStatus
+            || (oldStatus == 'awaiting' && newStatus == 'invoiced') || can('invoice'));
+    }
     function isCustomer() { return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
     function mine(d)      { return isCustomer() && d.contactKey != ''
                                    && (d.contactKey == myEmail() || d.contactKey == myPhone()); }
@@ -81,8 +99,32 @@ service cloud.firestore {
       // Anyone can book a bike in (no account needed), using the booking form's fields only
       allow create: if isStaff() || (signedIn() && bookingOk());
       // Customers holding the link: only their bike details, notes and their own requests (see custUpdateOk)
-      allow update: if isStaff() || (signedIn() && custUpdateOk());
-      allow delete: if isStaff();
+      allow update: if (isStaff() && staffJobUpdateOk()) || (signedIn() && custUpdateOk());
+      allow delete: if can('delete');
+    }
+
+    // ---- Bike storage ----
+    // Staff with the "Bike storage" tick manage everything. A customer opens ONE stored bike by its private link
+    // (the random id) and may only set or clear "when I'll collect it" (collectReq) while the bike is still in storage.
+    function collectReqOk() {
+      let d = request.resource.data;
+      return !('collectReq' in d) || (
+        d.collectReq is map
+        && d.collectReq.keys().hasOnly(['date', 'note', 't', 'byUid', 'seen'])
+        && d.collectReq.get('byUid', '') == request.auth.uid
+        && d.collectReq.get('seen', true) == false
+        && d.collectReq.get('date', '') is string && d.collectReq.get('date', '').matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && d.collectReq.get('note', '') is string && d.collectReq.get('note', '').size() <= 500);
+    }
+    match /storage/{id} {
+      allow get:    if signedIn();
+      allow list:   if isStaff() || isBackup();
+      allow create: if can('storage');
+      allow delete: if can('delete');
+      allow update: if can('storage')
+                    || (signedIn() && resource.data.status == 'stored'
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['collectReq', 'updatedAt'])
+                        && collectReqOk());
     }
 
     // Activity log: everyone signed in can ADD an entry about their own change; only staff can read it;
@@ -113,6 +155,12 @@ service cloud.firestore {
     match /meta/weather {
       allow read:  if signedIn();
       allow write: if isCustomer() && request.resource.data.keys().hasOnly(['days', 'fetchedAt']);
+    }
+
+    // Staff access ticks: all staff (and the backup) can read them, only owners can change them
+    match /meta/access {
+      allow read:  if isStaff() || isBackup();
+      allow write: if isOwner();
     }
 
     // Job number counter: anyone booking a bike takes the next number (+1 only); staff can also renumber

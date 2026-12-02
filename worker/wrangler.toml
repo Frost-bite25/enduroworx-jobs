@@ -4,6 +4,8 @@ name = "enduroworx-media"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
+# Keep variables/secrets set in the Cloudflare dashboard (e.g. GH_BACKUP_TOKEN) when deploying from here
+keep_vars = true
 
 [[r2_buckets]]
 binding = "MEDIA"
