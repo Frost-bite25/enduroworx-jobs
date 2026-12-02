@@ -10,6 +10,7 @@
 //  POST /qb/pdf        (staff)  {id, docNumber} -> {url}: QuickBooks' own PDF of the invoice (Erik's invoice style:
 //                                 logo, bank details), kept at a fixed unguessable /m/inv/... address for the customer.
 //                                 Calling it again refreshes the same address with the latest copy.
+//  GET  /qb/errors      (staff)  -> {errors:[{t, where, status, code, detail, tid}]}: the last 200 QuickBooks errors (for support)
 //  GET  /qb/items       (staff)  the products/services list from the nightly sync
 //  POST /qb/sync        (staff)  sync the products/services list now
 //  Cron: the 23:30 run syncs the products list (01:30 retries only if 23:30 didn't work).
@@ -65,6 +66,7 @@ export async function handleQb(req, env, url, cors, verifyStaff) {
   if (m === 'POST' && p === '/qb/disconnect') return json(await disconnect(env), 200, cors);
   if (m === 'POST' && p === '/qb/invoice') return json(await createInvoice(req, env, who), 200, cors);
   if (m === 'POST' && p === '/qb/pdf') return json(await invoicePdf(req, env, url), 200, cors);
+  if (m === 'GET' && p === '/qb/errors') return json(await errorLog(env), 200, cors);
   if (m === 'GET' && p === '/qb/items') {
     const o = await env.MEDIA.get(ITEMS_KEY);
     return json(o ? await o.json() : {syncedAt: 0, items: []}, 200, cors);
@@ -118,7 +120,7 @@ async function callback(env, url) {
   const code = url.searchParams.get('code'), realmId = url.searchParams.get('realmId');
   if (!code || !realmId) return back({qb: 'error', msg: 'QuickBooks did not send a login code'});
   try {
-    const t = await tokenCall(c, {grant_type: 'authorization_code', code, redirect_uri: `${url.origin}/qb/callback`});
+    const t = await tokenCall(c, {grant_type: 'authorization_code', code, redirect_uri: `${url.origin}/qb/callback`}, env);
     const conn = {mode: c.mode, realmId, connectedAt: Date.now(), connectedBy: st.by, ...tokenFields(t)};
     // Company name, and whether custom invoice numbers are on (needed for EW-1001 to be the invoice number)
     const info = await api(env, c, conn, 'GET', `companyinfo/${realmId}`);
@@ -141,7 +143,7 @@ function tokenFields(t) {
   return {access: t.access_token, accessExp: now + (t.expires_in || 3600) * 1000,
           refresh: t.refresh_token, refreshExp: now + (t.x_refresh_token_expires_in || 8640000) * 1000};
 }
-async function tokenCall(c, params) {
+async function tokenCall(c, params, env) {
   const r = await fetch(TOKEN_URL, {
     method: 'POST',
     headers: {Authorization: 'Basic ' + btoa(`${c.id}:${c.secret}`), Accept: 'application/json',
@@ -150,6 +152,7 @@ async function tokenCall(c, params) {
   });
   const t = await r.json().catch(() => ({}));
   if (!r.ok || !t.access_token) {
+    if (env) await logError(env, {where: `token ${params.grant_type}`, status: r.status, code: t.error || '', tid: r.headers.get('intuit_tid') || ''});
     if (t.error === 'invalid_grant') throw fail('The QuickBooks login has expired. Tap "Connect to QuickBooks" again.', 409);
     throw fail(`QuickBooks login failed (${t.error || r.status})`, 502);
   }
@@ -171,7 +174,7 @@ async function getConn(env, c) {
   return conn;
 }
 async function refresh(env, c, conn) {
-  const t = await tokenCall(c, {grant_type: 'refresh_token', refresh_token: conn.refresh});
+  const t = await tokenCall(c, {grant_type: 'refresh_token', refresh_token: conn.refresh}, env);
   Object.assign(conn, tokenFields(t));
   await saveConn(env, conn);
 }
@@ -187,8 +190,9 @@ async function api(env, c, conn, method, path, body, retried) {
   if (r.status === 401 && !retried) { await refresh(env, c, conn); return api(env, c, conn, method, path, body, true); }
   const o = await r.json().catch(() => ({}));
   if (!r.ok || o.Fault) {
-    const e = o.Fault?.Error?.[0] || {};
-    const err = fail(e.Detail || e.Message || `QuickBooks error ${r.status}`, r.status === 429 ? 429 : 502);
+    const e = o.Fault?.Error?.[0] || {}, tid = r.headers.get('intuit_tid') || '';
+    await logError(env, {where: `${method} ${path.split('?')[0]}`, status: r.status, code: String(e.code || ''), detail: e.Detail || e.Message || '', tid});
+    const err = fail(`${e.Detail || e.Message || `QuickBooks error ${r.status}`}${tid ? ` (QuickBooks ref ${tid})` : ''}`, r.status === 429 ? 429 : 502);
     err.qbCode = String(e.code || '');
     throw err;
   }
@@ -294,6 +298,22 @@ async function createInvoice(req, env, who) {
   };
 }
 
+// ---------- Error log (for Intuit support): R2 qb/errors.json, newest first, last 200 ----------
+// Keeps Intuit's intuit_tid for each failed call. Never holds tokens or customer details beyond QuickBooks' own message.
+const ERRORS_KEY = 'qb/errors.json';
+async function logError(env, e) {
+  try {
+    console.error('QuickBooks error', JSON.stringify(e));
+    const o = await env.MEDIA.get(ERRORS_KEY), list = o ? await o.json() : [];
+    list.unshift({t: new Date().toISOString(), ...e, detail: String(e.detail || '').slice(0, 300)});
+    await env.MEDIA.put(ERRORS_KEY, JSON.stringify(list.slice(0, 200)), {httpMetadata: {contentType: 'application/json', cacheControl: 'no-store'}});
+  } catch (x) { console.error('Could not save QuickBooks error log', x); }
+}
+async function errorLog(env) {
+  const o = await env.MEDIA.get(ERRORS_KEY);
+  return {errors: o ? await o.json() : []};
+}
+
 // ---------- Invoice PDF for the customer ----------
 // The address comes from a keyed hash of the invoice id, so it can't be guessed and stays the same when refreshed.
 async function invoicePdf(req, env, url) {
@@ -313,7 +333,11 @@ async function pdfCall(env, c, conn, id, retried) {
   const r = await fetch(`${c.api}/v3/company/${conn.realmId}/invoice/${id}/pdf?minorversion=${MINOR}`,
     {headers: {Authorization: `Bearer ${conn.access}`, Accept: 'application/pdf'}});
   if (r.status === 401 && !retried) { await refresh(env, c, conn); return pdfCall(env, c, conn, id, true); }
-  if (!r.ok) throw fail(`QuickBooks couldn't make the invoice PDF (${r.status})`, 502);
+  if (!r.ok) {
+    const tid = r.headers.get('intuit_tid') || '';
+    await logError(env, {where: `GET invoice/${id}/pdf`, status: r.status, tid});
+    throw fail(`QuickBooks couldn't make the invoice PDF (${r.status})${tid ? ` (QuickBooks ref ${tid})` : ''}`, 502);
+  }
   const buf = await r.arrayBuffer();
   if (!buf.byteLength) throw fail('QuickBooks sent an empty PDF', 502);
   return buf;
