@@ -365,6 +365,7 @@ export async function syncItems(env) {
   const items = all.filter(i => i.Type !== 'Category').map(i => ({
     id: i.Id, name: i.Name, full: i.FullyQualifiedName || i.Name, type: i.Type,
     price: +i.UnitPrice || 0, sku: i.Sku || '', desc: (i.Description || '').slice(0, 300),
+    ...(i.TrackQtyOnHand ? {qty: +i.QtyOnHand || 0, ...(i.ReorderPoint != null ? {reorder: +i.ReorderPoint} : {})} : {}),
   })).sort((a, b) => a.full.localeCompare(b.full));
   const out = {syncedAt: Date.now(), mode: c.mode, items};
   await env.MEDIA.put(ITEMS_KEY, JSON.stringify(out), {httpMetadata: {contentType: 'application/json', cacheControl: 'no-store'}});

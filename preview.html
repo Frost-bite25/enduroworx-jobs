@@ -363,9 +363,37 @@
   .pagetabs button{background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;padding:10px 14px 11px;font-size:17px;font-weight:600;color:var(--muted)}
   .pagetabs button.on{color:#fff;border-bottom-color:#0505f0}
   .pagetabs button:not(.on):hover{color:var(--text)}
-  @media (max-width:500px){ .pagetabs button{padding:10px 10px 11px;font-size:16px} }
-  @media (max-width:440px){ .pagetabs{gap:2px;overflow-x:auto;scrollbar-width:none} .pagetabs svg{display:none} .pagetabs button{padding:10px 8px 11px;font-size:15px;white-space:nowrap} }
+  @media (max-width:700px){ .pagetabs button{padding:10px 10px 11px;font-size:16px} }
+  /* Phones: five equal tabs, icon above a small label (like an app's tab bar), badge on the icon */
+  @media (max-width:600px){
+    .pagetabs{gap:0}
+    .pagetabs button{flex:1 1 0;min-width:0;position:relative;flex-direction:column;gap:3px;padding:8px 2px 9px;font-size:12px;white-space:nowrap}
+    .pagetabs button > span:not(.pbadge){overflow:hidden;text-overflow:ellipsis;max-width:100%}
+    .pagetabs svg{width:21px;height:21px}
+    .pagetabs button .pbadge{position:absolute;top:3px;left:calc(50% + 6px);min-width:17px;padding:0 4px;line-height:17px;font-size:11px}
+  }
+  @media (max-width:340px){ .pagetabs button{font-size:10.5px} }
   .bar2 .chips{margin:0;flex:1 1 100%;order:5}
+  /* Products page (QuickBooks, read-only) */
+  .psync{color:var(--muted);font-size:13px} .pnote{margin:0 0 12px}
+  .plist{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .pl-head,.pl-row{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1.3fr) minmax(0,.9fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,.7fr);gap:12px;align-items:center;padding:10px 14px}
+  .pl-head{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--panel2)}
+  .pl-row{border-top:1px solid var(--line);border-left:4px solid #7a8496;font-size:14px}
+  .pl-row.k-part{border-left-color:#4f8cff} .pl-row.k-service{border-left-color:#f5b942}
+  .pl-name small{display:block;color:var(--muted);font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pl-cat,.pl-sku{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis}
+  .pl-price{font-weight:700;text-align:right} .pl-head div:nth-child(5),.pl-head div:nth-child(6),.pl-stock{text-align:right}
+  .ptype{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;white-space:nowrap;color:var(--muted)}
+  .pstock.low{color:#f5b942;font-weight:700} .pstock.out{color:#ff6b6b;font-weight:700}
+  .pl-unit{display:none}
+  @media (max-width:700px){
+    .pl-head{display:none}
+    .pl-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name price" "meta stock";gap:2px 10px}
+    .pl-name{grid-area:name} .pl-price{grid-area:price} .pl-stock{grid-area:stock;font-size:13px}
+    .pl-cat{grid-area:meta} .pl-sku,.pl-type{display:none}
+    .pl-unit{display:inline}
+  }
   /* Filter dropdown */
   .fbtn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;max-width:62vw}
   .fbtn>span:not(.fcar){overflow:hidden;text-overflow:ellipsis}
@@ -826,7 +854,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.23.23";
+const APP_VERSION = "2.23.24";
 const APP_BUILD   = "2026-12-01";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -893,6 +921,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.23.24","2 Dec","New Products page (next to Activity): read-only list of the products and services synced from QuickBooks, with search, filter, prices and stock"],
   ["2.23.23","2 Dec","Same spacing in every WhatsApp message, including the customer’s “WhatsApp Erik” messages"],
   ["2.23.22","2 Dec","WhatsApp messages easier to read: a blank line between the message, total, invoice link and bike link"],
   ["2.23.21","2 Dec","Export menu on every finished job (incl. invoiced and completed): view the QuickBooks invoice, send it to the customer, or send an invoiced job to QuickBooks"],
@@ -2649,6 +2678,7 @@ function renderBoard(){
         <button data-act="page" data-page="storage" class="${state.page==='storage'?'on':''}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8.2 10 3.5l7.5 4.7V16.5h-15z"/><path d="M6 16.5v-5h8v5M6 13.8h8"/></svg><span>Storage</span>${stoAttn ? `<span class="pbadge" title="Invoices due or collection requests">${stoAttn}</span>` : ''}</button>
         <button data-act="page" data-page="customers" class="${state.page==='customers'?'on':''}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="7" r="3"/><path d="M2.5 16.5c.6-2.8 2.8-4.5 5.5-4.5s4.9 1.7 5.5 4.5"/><path d="M13.5 4.2a2.8 2.8 0 0 1 0 5.6M15.5 12.4c1.2.7 2 1.9 2.3 3.6"/></svg><span>Customers</span></button>
         <button data-act="page" data-page="activity" class="${state.page==='activity'?'on':''}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.8 1.8"/></svg><span>Activity</span></button>
+        <button data-act="page" data-page="products" class="${state.page==='products'?'on':''}" title="Products and services from QuickBooks (read-only)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.8 16.8 6.4v7.2L10 17.2 3.2 13.6V6.4z"/><path d="M3.2 6.4 10 10l6.8-3.6M10 10v7.2"/></svg><span>Products</span></button>
       </nav>` : '';
   return `<div class="wrap">
     <div class="top">${LOGO_PB}${state.staff?'':conn}
@@ -2670,7 +2700,7 @@ function renderBoard(){
     ${weatherStrip()}
     ${state.err?`<div class="banner">Problem reaching the database: ${esc(state.err)}</div>`:''}
     ${pageTabs}
-    ${state.staff && state.page==='activity' ? `${renderActivity()}` : state.staff && state.page==='storage' ? renderStorage() : state.staff && state.page==='customers' ? `<div class="bar2"><span class="spacer"></span>${viewToggle('customers')}</div>${renderCustomers()}`
+    ${state.staff && state.page==='products' ? renderProducts() : state.staff && state.page==='activity' ? `${renderActivity()}` : state.staff && state.page==='storage' ? renderStorage() : state.staff && state.page==='customers' ? `<div class="bar2"><span class="spacer"></span>${viewToggle('customers')}</div>${renderCustomers()}`
       : custEmpty ? (hasSto ? `<div class="bar2"><span class="spacer"></span><button class="btn" data-act="new-job">+ Book a bike in for work</button></div>` : '') : `
     ${F?`<div class="filterbar">Showing jobs for <b>${esc(F.name||'this customer')}</b><span class="spacer"></span><button class="btn small ghost" data-act="clear-filter">Show all</button></div>`:''}
     <div class="bar2">
@@ -3684,6 +3714,7 @@ async function qbSyncNow(){
     if(!st.connected){ state.qbSync = {state: 'err', msg: 'not connected'}; render(); toast('Products not updated: QuickBooks isn’t connected. Connect it first.', 'err'); return openQbOnlineDialog(); }
     const r = await qbCall('/sync', {});
     state.qbItems = null; await qbStatus(true);
+    if(state.page === 'products') await loadQbItems();
     state.qbSync = {state: 'ok', t: Date.now(), count: r.count}; render();
     toast(`Products updated from QuickBooks: ${r.count} products and services`, 'ok');
   }catch(e){
@@ -3707,9 +3738,48 @@ function qbAfterReturn(){
 // iPhone Safari never opens a browser suggestion list on tap (only a bar above the keyboard once you type).
 async function loadQbItems(){
   if(state.qbItems || !state.staff || !B().idToken) return;
-  state.qbItems = [];
-  try{ const d = await qbCall('/items'); state.qbItems = d.items || []; }
-  catch(e){ console.warn('QuickBooks products not loaded', e); state.qbItems = null; }
+  state.qbItems = []; state.qbItemsBusy = true; state.qbItemsErr = '';
+  try{ const d = await qbCall('/items'); state.qbItems = d.items || []; state.qbItemsAt = d.syncedAt || 0; state.qbItemsMode = d.mode || ''; }
+  catch(e){ console.warn('QuickBooks products not loaded', e); state.qbItems = null; state.qbItemsErr = e.message; }
+  state.qbItemsBusy = false;
+}
+/* ---------- Products page (staff): read-only copy of QuickBooks products & services ---------- */
+async function showProducts(){
+  state.page = 'products'; render();
+  if(!state.qbItems){ await loadQbItems(); if(state.page === 'products') render(); }
+}
+const prodKind = it => it.type === 'Service' ? 'service' : ['Inventory', 'NonInventory'].includes(it.type) ? 'part' : 'other';
+const PROD_TYPE = {Inventory:'Stock item', NonInventory:'Part', Service:'Labour / service', Group:'Bundle', Bundle:'Bundle'};
+function renderProducts(){
+  const all = state.qbItems || [], f = state.prodFilter || 'all', q = (state.drafts.psearch || '').trim().toLowerCase();
+  const n = k => all.filter(it => prodKind(it) === k).length;
+  let list = f === 'all' ? all : all.filter(it => prodKind(it) === f);
+  if(q) list = list.filter(it => [it.name, it.full, it.sku, it.desc].join(' ').toLowerCase().includes(q));
+  const sync = state.qbSync?.state === 'busy' ? 'Updating…' : state.qbItemsAt ? `Updated ${fmtStamp(state.qbItemsAt)}` : '';
+  const test = state.qbItemsMode === 'sandbox' ? ' <span class="qbtest">TEST COMPANY</span>' : '';
+  const stock = it => it.qty == null ? '<span class="muted">—</span>'
+    : `<span class="pstock ${it.qty <= 0 ? 'out' : it.reorder != null && it.qty <= it.reorder ? 'low' : ''}">${+it.qty}<span class="pl-unit"> in stock</span>${it.qty <= 0 ? ' · out' : it.reorder != null && it.qty <= it.reorder ? ' · low' : ''}</span>`;
+  const row = it => {
+    const cat = (it.full || '').split(':').slice(0, -1).join(' › ');
+    return `<div class="pl-row k-${prodKind(it)}">
+      <div class="pl-name"><b>${esc(it.name)}</b>${it.desc && it.desc !== it.name ? `<small>${esc(it.desc)}</small>` : ''}</div>
+      <div class="pl-cat">${esc(cat || '—')}</div>
+      <div class="pl-sku">${esc(it.sku || '')}</div>
+      <div class="pl-type"><span class="ptype">${esc(PROD_TYPE[it.type] || it.type || '')}</span></div>
+      <div class="pl-price">${it.price ? money(it.price) : '<span class="muted">—</span>'}</div>
+      <div class="pl-stock">${stock(it)}</div></div>`;
+  };
+  const body = state.qbItemsBusy ? `<div class="empty">Loading products from QuickBooks…</div>`
+    : state.qbItemsErr ? `<div class="empty">Couldn’t load the products: ${esc(state.qbItemsErr)}<br><br><button class="btn" data-act="qbo">📗 QuickBooks Online…</button></div>`
+    : !all.length ? `<div class="empty">No products yet. Connect QuickBooks, then tap <b>↻ Update products</b>.<br><br><button class="btn" data-act="qbo">📗 QuickBooks Online…</button></div>`
+    : !list.length ? `<div class="empty">No products match${q ? ' your search' : ''}.</div>`
+    : `<div class="plist"><div class="pl-head"><div>Name</div><div>Category</div><div>SKU</div><div>Type</div><div>Price</div><div>Stock</div></div>${list.map(row).join('')}</div>`;
+  return `<input class="csearch" data-draft="psearch" type="search" placeholder="Search products: name, SKU, category…" value="${esc(state.drafts.psearch || '')}">
+    <div class="bar2">${all.length ? filterMenu('prod-filter', [['all', 'All', all.length], ['part', 'Parts', n('part')], ['service', 'Labour & services', n('service')], ['other', 'Other', n('other')]], f) : ''}
+      <span class="spacer"></span><span class="psync">${sync}${all.length ? ` · ${all.length} item${all.length === 1 ? '' : 's'}` : ''}${test}</span>
+      <button class="btn" data-act="qb-sync">↻ Update products</button></div>
+    <p class="hint pnote">🔒 Read-only copy of the products and services in QuickBooks. Change them in QuickBooks, then tap <b>Update products</b>. It also updates every night.</p>
+    ${body}`;
 }
 function qbFill(el, it){
   const svc = el.dataset.qbl === 'services', id = el.dataset.draft.slice(3);
@@ -4180,8 +4250,9 @@ app.addEventListener('click', async e => {
     case 'hist': if(state.histOpen.has(id)) state.histOpen.delete(id); else { state.histOpen.add(id); watchJobLog(id); } render(); break;
     case 'done-more': state.doneShow = (state.doneShow || DONE_PAGE) + DONE_PAGE; render(); break;
     case 'inv-status': state.invStatus = b.dataset.f; render(); break;
-    case 'page': if(b.dataset.page === 'customers') showCustomers(); else if(b.dataset.page === 'activity') showActivity(); else { state.page = b.dataset.page === 'storage' ? 'storage' : 'jobs'; render(); } break;
+    case 'page': if(b.dataset.page === 'customers') showCustomers(); else if(b.dataset.page === 'activity') showActivity(); else if(b.dataset.page === 'products') showProducts(); else { state.page = b.dataset.page === 'storage' ? 'storage' : 'jobs'; render(); } break;
     case 'log-kind': state.logKind = b.dataset.f; render(); break;
+    case 'prod-filter': state.prodFilter = b.dataset.f; render(); break;
     case 'act-tab': state.actTab = b.dataset.tab; render(); break;
     case 'job-status': state.jobStatus = b.dataset.f; render(); break;
     case 'cust-filter': state.custFilter = b.dataset.f; render(); break;
@@ -4306,7 +4377,7 @@ app.addEventListener('toggle', e => {
   d.open ? set.add(d.dataset.id) : set.delete(d.dataset.id);
   if(d.classList.contains('hist')){ if(d.open) watchJobLog(d.dataset.id); render(); }
 }, true);
-app.addEventListener('input', e => { const k = e.target.dataset.draft; if(k){ state.drafts[k] = e.target.value; if(k === 'csearch' || k === 'lsearch' || k === 'ssearch') render(); } });
+app.addEventListener('input', e => { const k = e.target.dataset.draft; if(k){ state.drafts[k] = e.target.value; if(k === 'csearch' || k === 'lsearch' || k === 'ssearch' || k === 'psearch') render(); } });
 app.addEventListener('click', e => { if(e.target.matches?.('.fullwrap')) closeFull(); });
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && state.full && !dlg.open && !lb) closeFull(); });
 app.addEventListener('keydown', e => {
