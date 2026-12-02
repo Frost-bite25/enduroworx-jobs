@@ -826,7 +826,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.23.20";
+const APP_VERSION = "2.23.21";
 const APP_BUILD   = "2026-12-01";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -893,6 +893,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.23.21","2 Dec","Export menu on every finished job (incl. invoiced and completed): view the QuickBooks invoice, send it to the customer, or send an invoiced job to QuickBooks"],
   ["2.23.20","2 Dec","Invoices for customers: QuickBooks PDF link on their job card and storage invoices, sent with the WhatsApp message after invoicing; Export → 📄 Invoice PDF / 📲 Send invoice"],
   ["2.23.19","2 Dec","✓ Invoice now sends the invoice to QuickBooks and marks it invoiced in one step (jobs and storage); new status “Invoiced, collected”"],
   ["2.23.18","2 Dec","Parts & labour always on its own row with Notes and Photos below it; card buttons stay on one row; pop-up says where a job went when its status moves it to another tab"],
@@ -982,6 +983,7 @@ const STATUSES = {
 const OPEN_STATUSES = ['booked','in_progress','waiting_parts','ready','awaiting'];   // the bike is (or will be) at the workshop
 // Work is finished but Erik hasn't invoiced it yet
 const TO_INVOICE = ['ready','collected'];
+const FINISHED = ['ready','collected','awaiting','invoiced'];   // work done: the card gets the Export menu (invoice, accounts, print)
 const DONE_PAGE = 30;   // Completed tab shows the newest 30, then "Show older"
 
 const isOpen = j => OPEN_STATUSES.includes(j.status);
@@ -1678,16 +1680,16 @@ function jobCard(job){
       ${staff
         ? (phoneForJob(job) ? `<button class="btn small wa" data-act="notify" data-id="${id}" title="WhatsApp ${esc(firstName(job.customer))}">${WA_ICON} <span class="lgl">WhatsApp </span><span class="wan">${esc(firstName(job.customer))}</span></button>` : '')
         : (WORKSHOP_WHATSAPP ? `<a class="btn small wa" href="${esc(waToWorkshop(job))}" target="_blank" rel="noopener">${WA_ICON} WhatsApp Erik</a>` : '')}
-      ${staff && (TO_INVOICE.includes(job.status) || qbSentOf(job)) ? `<details class="xmenu">
+      ${staff && (FINISHED.includes(job.status) || qbSentOf(job)) ? `<details class="xmenu">
           <summary class="btn small acc">${job.sentToAccountsAt || job.qbExportedAt || qbSentOf(job) ? '✓ ' : ''}Export<span class="lgl"> ▾</span></summary>
           <div class="xlist">
-            ${qbSentOf(job) ? `<button data-act="xport" data-k="qbpdf" data-id="${id}">📄 Invoice PDF</button>
+            ${qbSentOf(job) ? `<button data-act="xport" data-k="qbpdf" data-id="${id}">📄 View invoice ${esc(qbSentOf(job).qbInvoiceNo || '')}</button>
                                ${phoneForJob(job) || jobEmail(job) ? `<button data-act="xport" data-k="qbwa" data-id="${id}">📲 Send invoice to ${esc(firstName(job.customer))}</button>` : ''}
                                <button data-act="xport" data-k="qbopen" data-id="${id}">📗 Open in QuickBooks</button>`
-                            : `<button data-act="xport" data-k="qbsend" data-id="${id}">📗 Send to QuickBooks</button>`}
+                            : `<button data-act="xport" data-k="qbsend" data-id="${id}">📗 ${['awaiting','invoiced'].includes(job.status) ? 'Send invoice to QuickBooks' : 'Invoice in QuickBooks'}</button>`}
             <button data-act="xport" data-k="email" data-id="${id}">✉️ Email to accounts</button>
             <button data-act="xport" data-k="qb" data-id="${id}">⬇ QuickBooks CSV</button>
-            <button data-act="xport" data-k="print" data-id="${id}">🖨️ Print / PDF</button>
+            <button data-act="xport" data-k="print" data-id="${id}">🖨️ Job sheet (print / PDF)</button>
             <button data-act="xport" data-k="csv" data-id="${id}">📄 Spreadsheet CSV</button>
             ${navigator.share ? `<button data-act="xport" data-k="share" data-id="${id}">📤 Share…</button>` : ''}
             <button data-act="accounts" data-id="${id}">🔍 Preview &amp; options…</button>
@@ -3589,7 +3591,9 @@ async function invoiceJob(job){
     const go = await askBox({msg:`Invoice ${who} for ${money(s.invoice)}?\n\nThis creates invoice ${no} in ${qbWhere(c.st)}${to ? ` and marks the job invoiced. ${after}` : '.'}`,
       ok: to ? 'Send & mark invoiced' : 'Send to QuickBooks'});
     if(!go) return;
-    if(await sendToQuickBooks(job, {st:c.st, ask:false}) && to) markJobInvoiced(state.jobs[job.id] || job, to);   // if QuickBooks refuses, the status stays as it was
+    if(!await sendToQuickBooks(job, {st:c.st, ask:false})) return;   // if QuickBooks refuses, the status stays as it was
+    if(to) markJobInvoiced(state.jobs[job.id] || job, to);
+    else { const j = jobNow(job); if(qbPdfOf(j) && (phoneForJob(j) || jobEmail(j))) setTimeout(() => openNotify(j), 150); }
     return;
   }
   if(!to){ toast(c.why); return openQbOnlineDialog(); }
