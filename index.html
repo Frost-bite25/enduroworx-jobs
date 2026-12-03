@@ -105,7 +105,7 @@
   .padd{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-top:1px solid var(--line)}
   /* QuickBooks list: a ▾ in the box, and the app's own dropdown */
   input.pn.hasq{padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:12px 8px}
-  .qbsug{position:fixed;z-index:9000;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--panel);color:var(--text);border:2px solid var(--accent,#2f6fff);border-radius:12px;box-shadow:0 16px 44px rgba(0,0,0,.55);padding:4px}
+  .qbsug{position:absolute;z-index:9000;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;background:var(--panel);color:var(--text);border:2px solid var(--accent,#2f6fff);border-radius:12px;box-shadow:0 16px 44px rgba(0,0,0,.55);padding:4px}
   .qbsug[hidden]{display:none}
   .qbsug .sh{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:6px 10px 4px}
   .qbsug button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:8px;color:inherit;font:inherit;font-size:15px;padding:11px 10px;cursor:pointer;min-height:44px}
@@ -927,7 +927,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.29.2";
+const APP_VERSION = "2.29.3";
 const APP_BUILD   = "2026-12-03";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -1009,6 +1009,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.29.3","3 Dec","iPhone: the QuickBooks parts and labour lists now scroll with your finger without picking an item (only a tap picks), and they stay attached under the box when the keyboard is open."],
   ["2.29.2","3 Dec","QuickBooks set up for Erik’s books: parts and services picked from his list are invoiced as those exact items; labour = “labour”, storage = “Bike storage Monthly” (R800); Products page filters by his categories"],
   ["2.29.1","3 Dec","Fix: status menu no longer pushed off narrow cards with a long make (e.g. Husqvarna)"],
   ["2.29.0","2 Dec","Open jobs arranged by Wanted by: date lanes on wide screens (Overdue & today · This week · Later · No date), date order elsewhere; ticked tasks move to the bottom"],
@@ -4149,17 +4150,32 @@ function qbFill(el, it){
   if(svc){ fill('lr', it.price); if(it.price) fill('lq', 1); }   // a service's QuickBooks price becomes the rate; hours default to 1
   else { fill('pr', it.price); fill('pp', it.sku); }
 }
-const sug = {el: null, inp: null, hit: [], idx: -1};
+const sug = {el: null, inp: null, last: null, hit: [], idx: -1};
+const TOUCH = matchMedia('(pointer: coarse)').matches;
 function sugHide(){ if(sug.el) sug.el.hidden = true; sug.inp = null; sug.idx = -1; }
+// The list hangs off the box in page coordinates (not "fixed"), so it stays attached to it on the iPhone,
+// where the keyboard shrinks the visible area and fixed positions drift.
 function sugPlace(){
   const inp = sug.inp; if(!inp || !sug.el || sug.el.hidden) return;
   if(!inp.isConnected) return sugHide();
-  const r = inp.getBoundingClientRect(), vh = window.visualViewport?.height || innerHeight;
+  const vv = window.visualViewport, vTop = vv ? vv.offsetTop : 0, vBottom = vv ? vv.offsetTop + vv.height : innerHeight;
+  const r = inp.getBoundingClientRect();
   const w = Math.min(Math.max(r.width, 280), innerWidth - 16), left = Math.max(8, Math.min(r.left, innerWidth - w - 8));
-  const below = vh - r.bottom - 10, above = r.top - 10, up = below < 180 && above > below;
+  const below = vBottom - r.bottom - 10, above = r.top - vTop - 10;
+  const up = !TOUCH && below < 180 && above > below;     // phones/iPads: always below the box (it's scrolled up to make room)
   const h = Math.max(120, Math.min(330, up ? above : below));
-  Object.assign(sug.el.style, {left: `${left}px`, width: `${w}px`, maxHeight: `${h}px`,
-    top: up ? 'auto' : `${r.bottom + 4}px`, bottom: up ? `${innerHeight - r.top + 4}px` : 'auto'});
+  Object.assign(sug.el.style, {left: `${left + scrollX}px`, width: `${w}px`, maxHeight: `${h}px`, bottom: 'auto',
+    top: `${(up ? r.top - h - 4 : r.bottom + 4) + scrollY}px`});
+}
+// On a phone, lift the box towards the top of the screen so the list has room above the keyboard
+function sugMakeRoom(inp){
+  if(!TOUCH) return;
+  const vv = window.visualViewport, vTop = vv ? vv.offsetTop : 0, vBottom = vv ? vv.offsetTop + vv.height : innerHeight;
+  const r = inp.getBoundingClientRect();
+  if(vBottom - r.bottom >= 220) return;
+  const sc = inp.closest('.fullbox');                    // inside the full-size job view, that box is what scrolls
+  const dy = r.top - vTop - 70;
+  if(sc) sc.scrollTop += dy; else scrollBy(0, dy);
 }
 async function sugShow(inp){
   if(!state.staff) return;
@@ -4172,17 +4188,22 @@ async function sugShow(inp){
     sug.el = Object.assign(document.createElement('div'), {className: 'qbsug', hidden: true});
     sug.el.setAttribute('role', 'listbox');
     document.body.appendChild(sug.el);
-    // pointerdown (not click) so the pick lands before the box loses focus
-    sug.el.addEventListener('pointerdown', e => { e.preventDefault(); const b = e.target.closest('[data-i]'); if(b) sugPick(+b.dataset.i); });
+    // Mouse: keep the typing box focused. Touch: let the finger scroll the list; only a tap (a click) picks.
+    sug.el.addEventListener('mousedown', e => e.preventDefault());
+    sug.el.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if(b) sugPick(+b.dataset.i); });
   }
-  sug.inp = inp; sug.hit = hit; sug.idx = -1;
+  const fresh = sug.el.hidden || sug.inp !== inp;
+  sug.inp = inp; sug.last = inp; sug.hit = hit; sug.idx = -1;
   sug.el.innerHTML = `<div class="sh">${svc ? 'QuickBooks services' : 'QuickBooks products'}${q ? '' : ` · ${all.length}`}</div>`
     + (hit.length ? hit.map((i, n) => `<button type="button" role="option" data-i="${n}"><span class="sn">${esc(i.name)}</span><span class="sp">${i.price ? money(i.price) : ''}${i.sku ? ` · ${esc(i.sku)}` : ''}</span></button>`).join('')
       : `<div class="sx">No match for “${esc(inp.value.trim())}”. You can still add it as typed.</div>`);
-  sug.el.hidden = false; sugPlace();
+  sug.el.hidden = false;
+  if(fresh){ sugMakeRoom(inp); sug.el.scrollTop = 0; }
+  sugPlace();
+  if(fresh && TOUCH) setTimeout(sugPlace, 350);           // again once the keyboard has finished sliding up
 }
 function sugPick(n){
-  const it = sug.hit[n], inp = sug.inp; if(!it || !inp) return;
+  const it = sug.hit[n], inp = sug.inp || sug.last; if(!it || !inp?.isConnected) return;
   qbFill(inp, it); sugHide();
   // move on to the next empty box (quantity / hours), so the price that was filled in is visible
   const next = inp.closest('.padd')?.querySelector(inp.dataset.qbl === 'services' ? '[data-draft^="lq:"]' : '[data-draft^="pq:"]');
@@ -4196,7 +4217,7 @@ function sugMove(d){
 }
 document.addEventListener('focusin', e => { if(e.target.matches?.('input[data-qbl]')) sugShow(e.target); });
 document.addEventListener('input', e => { if(e.target.matches?.('input[data-qbl]')) sugShow(e.target); });
-document.addEventListener('focusout', e => { if(e.target === sug.inp) setTimeout(() => { if(document.activeElement !== sug.inp) sugHide(); }, 120); });
+document.addEventListener('focusout', e => { if(e.target === sug.inp) setTimeout(() => { if(sug.inp && document.activeElement !== sug.inp) sugHide(); }, 300); });
 document.addEventListener('keydown', e => {
   if(!sug.inp || e.target !== sug.inp || sug.el?.hidden) return;
   if(e.key === 'ArrowDown'){ e.preventDefault(); sugMove(1); }
