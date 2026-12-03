@@ -248,6 +248,7 @@ async function createInvoice(req, env, who) {
   for (const l of lines) {
     if (!['labour', 'part', 'storage'].includes(l.kind) || !Number.isFinite(+l.qty) || !Number.isFinite(+l.rate) || +l.qty <= 0)
       throw fail('A parts or labour line is not right (check quantity and price)', 400);
+    if (l.item != null && !/^\d{1,20}$/.test(String(l.item))) throw fail('A line has a bad QuickBooks item', 400);
   }
   const dueDays = Math.min(Math.max(parseInt(b.dueDays ?? 7, 10) || 0, 0), 120);
 
@@ -257,7 +258,13 @@ async function createInvoice(req, env, who) {
   const dup = (await query(env, c, conn, `select Id, DocNumber, TotalAmt from Invoice where DocNumber = ${q(docNo)}`)).Invoice?.[0];
   if (dup) return {already: true, id: dup.Id, docNumber: dup.DocNumber, total: dup.TotalAmt, link: `${c.web}/app/invoice?txnId=${dup.Id}`};
 
-  const items = await itemRefs(env, c, conn, [...new Set(lines.map(l => l.kind))]);
+  // Lines picked from the QuickBooks list carry that item's Id: use it if it still exists and is active,
+  // otherwise fall back to the general item for the line's kind ("labour", "Bike Parts", storage)
+  const picked = [...new Set(lines.map(l => l.item).filter(Boolean).map(String))];
+  const live = new Set(picked.length ? ((await query(env, c, conn,
+    `select Id from Item where Active = true and Id in (${picked.map(q).join(', ')})`)).Item || []).map(i => String(i.Id)) : []);
+  const lineItem = l => l.item && live.has(String(l.item)) ? String(l.item) : null;
+  const items = await itemRefs(env, c, conn, [...new Set(lines.filter(l => !lineItem(l)).map(l => l.kind))]);
   const cust = await customerRef(env, c, conn, name, b.customer);
 
   const inv = {
@@ -273,7 +280,7 @@ async function createInvoice(req, env, who) {
         DetailType: 'SalesItemLineDetail',
         Amount: round2(qty * rate),
         Description: String(l.desc || '').slice(0, 4000),
-        SalesItemLineDetail: {ItemRef: {value: items[l.kind]}, Qty: qty, UnitPrice: rate},
+        SalesItemLineDetail: {ItemRef: {value: lineItem(l) || items[l.kind]}, Qty: qty, UnitPrice: rate},
       };
     }),
   };
@@ -345,6 +352,7 @@ async function pdfCall(env, c, conn, id, retried) {
 
 // QuickBooks product for each line kind: labour -> "Labour", part -> "Bike Parts", storage -> "Storage"
 async function itemRefs(env, c, conn, kinds) {
+  if (!kinds.length) return {};
   const nameOf = {labour: c.labour, part: c.parts, storage: c.storage};
   const want = kinds.map(k => [k, nameOf[k]]);
   const found = (await query(env, c, conn, `select Id, Name from Item where Name in (${want.map(([, n]) => q(n)).join(', ')})`)).Item || [];
