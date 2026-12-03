@@ -21,7 +21,7 @@ MAX_MB = "95"
 BACKUP_REPO = "Frost-bite25/enduroworx-backups"
 
 # QuickBooks: "sandbox" while testing with the Development keys, "production" once Intuit approves the app
-QB_ENV = "sandbox"
+QB_ENV = "production"
 # Must match QB.labourItem / QB.partsItem in index.html
 QB_LABOUR_ITEM = "labour"
 QB_PARTS_ITEM = "Bike Parts"
