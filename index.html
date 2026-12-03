@@ -898,6 +898,16 @@ html.light .collreq{background:#e3f6e9;border-color:#9fd6b0;color:#11632e}
 .lanehd.b-later{background:color-mix(in srgb,var(--booked) 20%,transparent)} .lanehd.b-none{background:color-mix(in srgb,var(--line) 70%,transparent)}
 .jrows{display:grid;gap:24px;align-items:start} .jrows > .job{margin:0}
 .lanehd b{font-size:13px;background:var(--panel);border-radius:10px;padding:1px 9px}
+
+/* Card header: when the make badge is long (e.g. HUSQVARNA) and the card is narrow (date lanes),
+   the badge and the status menu share the row instead of pushing the menu off the card */
+.jtop{min-width:0;align-items:flex-start}      /* status menu lines up with the make badge, not the middle of badge + job number */
+.jtop > select, .jtop > .fullbtn{margin-top:-6.5px}   /* (badge 19px − menu 32px) / 2: centres line up */
+.jtop .jtags{flex:1 1 0;min-width:min-content}  /* badge and job number take what's left, wrapping onto two lines */
+.jtop .jtags .mk{flex:0 0 auto}
+.jtop select{flex:0 1 auto;min-width:0;text-overflow:ellipsis}  /* only shortens if there's truly no room */
+.lanes .jtop .fullbtn{display:none}            /* tap the card header to open it full size */
+.lanes .jtop .jtags + select, .lanes .jtop .jtags + .spill{margin-left:auto}
 </style>
 </head>
 <body>
@@ -915,8 +925,8 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.29.0";
-const APP_BUILD   = "2026-12-02";
+const APP_VERSION = "2.29.1";
+const APP_BUILD   = "2026-12-03";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
 const JOB_PREFIX = "EW";
@@ -997,6 +1007,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.29.1","3 Dec","Fix: status menu no longer pushed off narrow cards with a long make (e.g. Husqvarna)"],
   ["2.29.0","2 Dec","Open jobs arranged by Wanted by: date lanes on wide screens (Overdue & today · This week · Later · No date), date order elsewhere; ticked tasks move to the bottom"],
   ["2.28.0","2 Dec","Open jobs on a computer: status lanes (Booked in → In progress → Waiting for parts)"],
   ["2.27.0","2 Dec","Videos now kept 2 years like photos; stored bikes can have videos too"],
