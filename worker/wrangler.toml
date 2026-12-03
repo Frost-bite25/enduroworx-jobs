@@ -23,9 +23,9 @@ BACKUP_REPO = "Frost-bite25/enduroworx-backups"
 # QuickBooks: "sandbox" while testing with the Development keys, "production" once Intuit approves the app
 QB_ENV = "sandbox"
 # Must match QB.labourItem / QB.partsItem in index.html
-QB_LABOUR_ITEM = "Labour"
+QB_LABOUR_ITEM = "labour"
 QB_PARTS_ITEM = "Bike Parts"
-QB_STORAGE_ITEM = "Storage"   # must match STORAGE.qbItem in index.html
+QB_STORAGE_ITEM = "Bike storage Monthly"   # must match STORAGE.qbItem in index.html
 
 # Cron times are UTC: 21:30 = 23:30 SA time, 23:30 = 01:30 SA time (retry; skipped if 23:30 worked)
 [triggers]

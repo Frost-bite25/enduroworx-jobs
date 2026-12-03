@@ -392,6 +392,8 @@
   .pl-head,.pl-row{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1.3fr) minmax(0,.9fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,.7fr);gap:12px;align-items:center;padding:10px 14px}
   .pl-head{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--panel2)}
   .pl-row{border-top:1px solid var(--line);border-left:4px solid #7a8496;font-size:14px}
+  .plist.nostock .pl-head,.plist.nostock .pl-row{grid-template-columns:minmax(0,2.4fr) minmax(0,1.3fr) minmax(0,.9fr) minmax(0,1fr) minmax(0,.8fr)}
+  .fmenu .xlist{max-height:70vh;overflow:auto}
   .pl-row.k-part{border-left-color:#4f8cff} .pl-row.k-service{border-left-color:#f5b942}
   .pl-name small{display:block;color:var(--muted);font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .pl-cat,.pl-sku{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis}
@@ -925,7 +927,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.29.1";
+const APP_VERSION = "2.29.2";
 const APP_BUILD   = "2026-12-03";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -976,7 +978,7 @@ const WORKSHOP_WHATSAPP = "+27832716949";
 
 // Bike storage: invoiced monthly from the day the bike comes in (e.g. in on the 15th → invoice every 15th).
 // defaultFee is only the suggestion for a new bike; each bike keeps its own monthly fee.
-const STORAGE = {defaultFee: 0, qbItem: "Storage"};
+const STORAGE = {defaultFee: 800, qbItem: "Bike storage Monthly"};   // must match QB_STORAGE_ITEM in worker/wrangler.toml
 
 // Paste your Firebase web config here (Firebase console → Project settings → Your apps).
 // Leave as null for DEMO mode: no real codes are sent, data stays in this browser.
@@ -1007,6 +1009,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.29.2","3 Dec","QuickBooks set up for Erik’s books: parts and services picked from his list are invoiced as those exact items; labour = “labour”, storage = “Bike storage Monthly” (R800); Products page filters by his categories"],
   ["2.29.1","3 Dec","Fix: status menu no longer pushed off narrow cards with a long make (e.g. Husqvarna)"],
   ["2.29.0","2 Dec","Open jobs arranged by Wanted by: date lanes on wide screens (Overdue & today · This week · Later · No date), date order elsewhere; ticked tasks move to the bottom"],
   ["2.28.0","2 Dec","Open jobs on a computer: status lanes (Booked in → In progress → Waiting for parts)"],
@@ -2205,7 +2208,8 @@ function addLabour(id){
   const price = can('prices') ? parseCost(g('r') || saved) : parseCost(g('r'));
   if(!price && can('prices')) return toast('Enter the rate per hour');
   if(can('prices')) try{ localStorage.setItem('jobboard.labourRate', String(price)); }catch{}
-  const line = {kind:'labour', name:g('n') || 'Labour', qty:hours, price, itemId:g('i'), t:Date.now(), by:myName()};
+  const qbItem = qbPickFor(`ln:${id}`, g('n'));
+  const line = {kind:'labour', name:g('n') || 'Labour', qty:hours, price, itemId:g('i'), ...(qbItem ? {qbItem} : {}), t:Date.now(), by:myName()};
   ['n','q','r','i'].forEach(k => delete state.drafts[`l${k}:${id}`]);
   act(() => B().updateJob(id, {[`parts.${uid()}`]:line, ...touch()}));
 }
@@ -2213,7 +2217,8 @@ function addPart(id){
   const g = k => (state.drafts[`p${k}:${id}`] || '').trim();
   const name = g('n'); if(!name) return toast('Enter the part name');
   const qty = parseFloat(g('q').replace(',', '.')) || 1, price = parseCost(g('r'));
-  const part = {name, partNo:g('p'), qty, price, itemId:g('i'), t:Date.now(), by:myName()};
+  const qbItem = qbPickFor(`pn:${id}`, name);
+  const part = {name, partNo:g('p'), qty, price, itemId:g('i'), ...(qbItem ? {qbItem} : {}), t:Date.now(), by:myName()};
   ['n','p','q','r','i'].forEach(k => delete state.drafts[`p${k}:${id}`]);
   act(() => B().updateJob(id, {[`parts.${uid()}`]:part, ...touch()}));
 }
@@ -3857,8 +3862,9 @@ async function sendToQuickBooks(job, o = {}){
   try{
     const r = await qbCall('/invoice', {jobNo: no, bike: job.bike || '', dueDays: QB.dueDays,
       customer: {name: job.customer || '', email: jobEmail(job), cell: jobCell(job)},
-      lines: [...s.labour.map(p => ({kind: 'labour', desc: p.name || 'Labour', qty: +p.qty || 1, rate: +p.price || 0})),
-              ...s.parts.map(p => ({kind: 'part', desc: `${p.name}${p.partNo ? ` (${p.partNo})` : ''}`, qty: +p.qty || 1, rate: +p.price || 0}))]});
+      // qbItem: the QuickBooks item picked from the list (else the server uses "labour" / "Bike Parts")
+      lines: [...s.labour.map(p => ({kind: 'labour', desc: p.name || 'Labour', qty: +p.qty || 1, rate: +p.price || 0, ...(p.qbItem ? {item: p.qbItem} : {})})),
+              ...s.parts.map(p => ({kind: 'part', desc: `${p.name}${p.partNo ? ` (${p.partNo})` : ''}`, qty: +p.qty || 1, rate: +p.price || 0, ...(p.qbItem ? {item: p.qbItem} : {})}))]});
     const pdf = await qbPdfFetch(r.id, r.docNumber);
     const stamp = {qbInvoiceId: r.id, qbInvoiceNo: r.docNumber, qbTotal: r.total, qbLink: r.link, qbMode: st.mode, qbSentAt: Date.now(), qbSentBy: myName(),
       ...(pdf.url ? {qbPdf: pdf.url} : {})};
@@ -4097,8 +4103,12 @@ const prodKind = it => it.type === 'Service' ? 'service' : ['Inventory', 'NonInv
 const PROD_TYPE = {Inventory:'Stock item', NonInventory:'Part', Service:'Labour / service', Group:'Bundle', Bundle:'Bundle'};
 function renderProducts(){
   const all = state.qbItems || [], f = state.prodFilter || 'all', q = (state.drafts.psearch || '').trim().toLowerCase();
+  const catOf = it => (it.full || '').split(':').slice(0, -1).join(' › ');
   const n = k => all.filter(it => prodKind(it) === k).length;
-  let list = f === 'all' ? all : all.filter(it => prodKind(it) === f);
+  const cats = [...new Set(all.map(catOf).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const match = it => f === 'all' || (f.startsWith('cat:') ? catOf(it) === f.slice(4) : prodKind(it) === f);
+  let list = all.filter(match);
+  const hasStock = all.some(it => it.qty != null);
   if(q) list = list.filter(it => [it.name, it.full, it.sku, it.desc].join(' ').toLowerCase().includes(q));
   const sync = state.qbSync?.state === 'busy' ? 'Updating…' : state.qbItemsAt ? `Updated ${fmtStamp(state.qbItemsAt)}` : '';
   const test = state.qbItemsMode === 'sandbox' ? ' <span class="qbtest">TEST COMPANY</span>' : '';
@@ -4112,22 +4122,27 @@ function renderProducts(){
       <div class="pl-sku">${esc(it.sku || '')}</div>
       <div class="pl-type"><span class="ptype">${esc(PROD_TYPE[it.type] || it.type || '')}</span></div>
       <div class="pl-price">${it.price ? money(it.price) : '<span class="muted">—</span>'}</div>
-      <div class="pl-stock">${stock(it)}</div></div>`;
+      ${hasStock ? `<div class="pl-stock">${stock(it)}</div>` : ''}</div>`;
   };
   const body = state.qbItemsBusy ? `<div class="empty">Loading products from QuickBooks…</div>`
     : state.qbItemsErr && !all.length ? `<div class="empty">Couldn’t load the products: ${esc(state.qbItemsErr)}<br><br><button class="btn" data-act="qbo">📗 QuickBooks Online…</button></div>`
     : !all.length ? `<div class="empty">No products yet. Connect QuickBooks, then tap <b>↻ Update products</b>.<br><br><button class="btn" data-act="qbo">📗 QuickBooks Online…</button></div>`
     : !list.length ? `<div class="empty">No products match${q ? ' your search' : ''}.</div>`
-    : `<div class="plist"><div class="pl-head"><div>Name</div><div>Category</div><div>SKU</div><div>Type</div><div>Price</div><div>Stock</div></div>${list.map(row).join('')}</div>`;
+    : `<div class="plist ${hasStock ? '' : 'nostock'}"><div class="pl-head"><div>Name</div><div>Category</div><div>SKU</div><div>Type</div><div>Price</div>${hasStock ? '<div>Stock</div>' : ''}</div>${list.map(row).join('')}</div>`;
   return `<input class="csearch" data-draft="psearch" type="search" placeholder="Search products: name, SKU, category…" value="${esc(state.drafts.psearch || '')}">
-    <div class="bar2">${all.length ? filterMenu('prod-filter', [['all', 'All', all.length], ['part', 'Parts', n('part')], ['service', 'Labour & services', n('service')], ['other', 'Other', n('other')]], f) : ''}
+    <div class="bar2">${all.length ? filterMenu('prod-filter', [['all', 'All', all.length], ['part', 'Parts', n('part')], ['service', 'Labour & services', n('service')], ['other', 'Other', n('other')],
+        ...cats.map(c => [`cat:${c}`, `📁 ${c}`, all.filter(it => catOf(it) === c).length])], f) : ''}
       <span class="spacer"></span><span class="psync">${sync}${all.length ? ` · ${all.length} item${all.length === 1 ? '' : 's'}` : ''}${test}</span>
       <button class="btn" data-act="qb-sync">↻ Update products</button></div>
     <p class="hint pnote">🔒 Read-only copy of the products and services in QuickBooks. Change them in QuickBooks, then tap <b>Update products</b>. It also updates every night.</p>
     ${body}`;
 }
+// The QuickBooks item picked from the list, so the invoice line uses that exact item (its own income account and sales report)
+const qbPicks = {};
+const qbPickFor = (draft, name) => { const p = qbPicks[draft]; delete qbPicks[draft]; return p && p.name === name ? p.id : ''; };
 function qbFill(el, it){
   const svc = el.dataset.qbl === 'services', id = el.dataset.draft.slice(3);
+  qbPicks[el.dataset.draft] = {id: it.id, name: it.name};
   el.value = it.name; state.drafts[el.dataset.draft] = it.name;
   const fill = (k, v) => { if(!v || (state.drafts[`${k}:${id}`] || '').trim()) return; state.drafts[`${k}:${id}`] = String(v);
     const box = el.closest('.padd')?.querySelector(`[data-draft="${k}:${id}"]`); if(box) box.value = String(v); };
