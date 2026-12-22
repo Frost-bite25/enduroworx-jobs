@@ -881,6 +881,18 @@ html.light .collreq{background:#e3f6e9;border-color:#9fd6b0;color:#11632e}
 .lg-open b{color:var(--accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 .lg-open:hover b{text-decoration-thickness:2px}
 
+/* ---- Book a bike in: returning customer list and bike choice ---- */
+.rclist{margin-top:6px;max-height:min(300px,38vh);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.rclist button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:var(--text);font:inherit;padding:10px 12px;cursor:pointer}
+.rclist button:last-child{border-bottom:0}
+.rclist button.on,.rclist button:hover{background:color-mix(in srgb, var(--accent) 14%, transparent)}
+.rclist b{display:block;font-size:15px} .rclist span{display:block;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.rclist .rcnone{padding:12px;font-size:13.5px;color:var(--muted)}
+.rcpicked{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--accent);border-radius:10px;background:color-mix(in srgb, var(--accent) 10%, transparent)}
+.rcpicked > div{flex:1;min-width:0;overflow-wrap:anywhere} .rcpicked span{display:block;font-size:12.5px;color:var(--muted)}
+.rcbikes{margin-top:14px} .rcbikes .duequick button{padding:9px 13px;font-size:14px}
+[hidden].rclist,[hidden].rcpicked,[hidden].rcbikes{display:none}
+
 /* ---- Merge / Split customers ---- */
 .calso{font-size:12.5px;opacity:.85}
 .cmore{display:inline-block} .cmore > summary{min-width:34px;text-align:center}
@@ -927,8 +939,8 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.29.3";
-const APP_BUILD   = "2026-12-03";
+const APP_VERSION = "2.30.0";
+const APP_BUILD   = "2026-12-22";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
 const JOB_PREFIX = "EW";
@@ -1009,6 +1021,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.30.0","22 Dec","Booking a bike in: pick a returning customer from a searchable list and their contact details and bike fill in; if they have more than one bike, tap the right one. Fix: editing a bike whose make was typed under Other no longer loses the make"],
   ["2.29.3","3 Dec","iPhone: the QuickBooks parts and labour lists now scroll with your finger without picking an item (only a tap picks), and they stay attached under the box when the keyboard is open."],
   ["2.29.2","3 Dec","QuickBooks set up for Erik’s books: parts and services picked from his list are invoiced as those exact items; labour = “labour”, storage = “Bike storage Monthly” (R800); Products page filters by his categories"],
   ["2.29.1","3 Dec","Fix: status menu no longer pushed off narrow cards with a long make (e.g. Husqvarna)"],
@@ -2732,7 +2745,7 @@ function renderCustomers(){
         ${ph?`<a class="btn small wa" href="${esc(waLink(ph, `Hi ${firstName(c.name)}, `))}" target="_blank" rel="noopener" title="WhatsApp">${WA_ICON}</a>`:`<span class="btn small wa ph" aria-hidden="true">${WA_ICON}</span>`}
         ${js.length?`<button class="btn small" data-act="cust-jobs" data-cid="${esc(c.id)}" data-name="${esc(c.name||'')}">Jobs</button>`:'<span class="btn small ph" aria-hidden="true">Jobs</span>'}
         ${stos.length?`<button class="btn small" data-act="sto-cust" data-cid="${esc(c.id)}" data-name="${esc(c.name||'')}">Storage</button>`:'<span class="btn small ph" aria-hidden="true">Storage</span>'}
-        <button class="btn small" data-act="cust-book" data-email="${esc(c.email||'')}" data-cell="${esc(c.contactPhone||'')}" data-cell2="${esc(c.cell2||'')}" data-name="${esc(c.name||'')}">+ Book</button>
+        <button class="btn small" data-act="cust-book" data-cid="${esc(c.id)}" data-email="${esc(c.email||'')}" data-cell="${esc(c.contactPhone||'')}" data-cell2="${esc(c.cell2||'')}" data-name="${esc(c.name||'')}">+ Book</button>
         ${mgMenu}
         <button class="btn small" data-act="sto-cust-new" data-email="${esc(c.email||'')}" data-cell="${esc(c.contactPhone||'')}" data-cell2="${esc(c.cell2||'')}" data-name="${esc(c.name||'')}">+ Store</button>
       </div></div>`;
@@ -2747,7 +2760,7 @@ function renderCustomers(){
         ${ph?`<a class="btn small" href="tel:${esc(ph)}">Call</a><a class="btn small wa" href="${esc(waLink(ph, `Hi ${firstName(c.name)}, `))}" target="_blank" rel="noopener">${WA_ICON} WhatsApp</a>`:''}
         ${c.email?`<a class="btn small" href="mailto:${esc(c.email)}">Email</a>`:''}
         ${js.length?`<button class="btn small" data-act="cust-jobs" data-cid="${esc(c.id)}" data-name="${esc(c.name||'')}">View jobs</button>`:''}
-        <button class="btn small" data-act="cust-book" data-email="${esc(c.email||'')}" data-cell="${esc(c.contactPhone||'')}" data-cell2="${esc(c.cell2||'')}" data-name="${esc(c.name||'')}">+ Book in</button>
+        <button class="btn small" data-act="cust-book" data-cid="${esc(c.id)}" data-email="${esc(c.email||'')}" data-cell="${esc(c.contactPhone||'')}" data-cell2="${esc(c.cell2||'')}" data-name="${esc(c.name||'')}">+ Book in</button>
         ${stoBtns}${mgMenu}
       </div>
     </div>`;
@@ -3563,16 +3576,16 @@ function exportStorage(){
 /* ---------- Bike make / model / year fields (job and storage forms) ---------- */
 function bikeFields(job){
   const sp = job.make !== undefined ? {make:job.make||'', model:job.model||'', year:job.year||''} : splitBike(job.bike);
-  const known = MAKE_NAMES.includes(sp.make), other = !!(job.bike && !known && !sp.make);
+  const known = MAKE_NAMES.includes(sp.make), other = !known && !!(sp.make || (job.make === undefined && job.bike));   // a make typed under "Other…"
   return `<label class="f">Bike make</label>
       <select class="in" name="make" data-bike="make">
         <option value="">Choose make…</option>
         ${MAKE_NAMES.map(n => `<option ${sp.make===n?'selected':''}>${n}</option>`).join('')}
         <option value="__other" ${other?'selected':''}>Other…</option>
       </select>
-      <input class="in" name="makeOther" placeholder="Make (e.g. Montesa)" style="margin-top:6px;${other?'':'display:none'}" value="${esc(other ? job.bike : '')}">
+      <input class="in" name="makeOther" placeholder="Make (e.g. Montesa)" style="margin-top:6px;${other?'':'display:none'}" value="${esc(other ? sp.make || sp.model : '')}">
       <div class="bikerow">
-        <div><label class="f">Model</label><input class="in" name="model" list="modelList" autocomplete="off" placeholder="${esc(MODELS[sp.make]?.[4] ? 'e.g. ' + MODELS[sp.make][4] : 'e.g. 300 EXC')}" value="${esc(other ? '' : sp.model)}"></div>
+        <div><label class="f">Model</label><input class="in" name="model" list="modelList" autocomplete="off" placeholder="${esc(MODELS[sp.make]?.[4] ? 'e.g. ' + MODELS[sp.make][4] : 'e.g. 300 EXC')}" value="${esc(other && !sp.make ? '' : sp.model)}"></div>
         <div class="yr"><label class="f">Year</label><input class="in" name="year" inputmode="numeric" maxlength="4" placeholder="2024" value="${esc(sp.year)}"></div>
       </div>
       <datalist id="modelList">${(MODELS[sp.make]||[]).map(m => `<option value="${esc(m)}">`).join('')}</datalist>`;
@@ -3644,11 +3657,84 @@ function wireDue(root){
     show();
   });
 }
+/* ---------- Returning customers (staff, new jobs): pick one and their details and bike fill in ---------- */
+// Everyone on the Customers page, plus people whose jobs have only a name (no cell or email)
+function returningCustomers(){
+  const list = customerList().filter(c => c.name), byName = new Map();
+  for(const r of [...Object.values(state.jobs), ...Object.values(state.storage||{})].sort((a,b) => (a.createdAt||0) - (b.createdAt||0))){
+    const name = (r.customer||'').trim(); if(!name || r.custId || jobKeys(r).length) continue;
+    const k = name.toLowerCase();
+    if(!byName.has(k)) byName.set(k, {id:'n:' + k, name, email:'', contactPhone:'', cell2:jobCell2(r), keys:[], recIds:new Set()});
+    byName.get(k).recIds.add(r.id);
+  }
+  return [...list, ...byName.values()].map(c => ({...c, bikes:bikesOfC(c)})).sort((a,b) => a.name.localeCompare(b.name));
+}
+// A customer's different bikes from their jobs and storage, newest first
+function bikesOfC(c){
+  const out = new Map();
+  for(const r of [...jobsOfC(c), ...stoOfC(c)].sort((a,b) => (b.createdAt||0) - (a.createdAt||0))){
+    const text = (r.bike||'').trim().replace(/\s+/g,' '), k = text.toLowerCase(); if(!text) continue;
+    if(!out.has(k)) out.set(k, {bike:text, reg:'', ...(r.make !== undefined ? {make:r.make, model:r.model, year:r.year} : {})});
+    if(r.reg && !out.get(k).reg) out.get(k).reg = regOf(r);
+  }
+  return [...out.values()];
+}
+const returningHtml = () => `<div class="rcbox">
+    <label class="f" for="rcFind">Returning customer</label>
+    <input class="in" id="rcFind" type="search" role="combobox" aria-expanded="false" aria-controls="rcList" autocomplete="off" placeholder="Search name, cell or bike">
+    <div class="rclist" id="rcList" role="listbox" hidden></div>
+    <div class="rcpicked" hidden></div>
+    <div class="hint">New customer? Skip this and fill in their details below.</div>
+  </div>`;
+// Returns a function giving the customer that is currently picked (or null)
+function wireReturning(form, cid){
+  const all = returningCustomers(), box = form.querySelector('.rcbox'), find = box.querySelector('#rcFind'), list = box.querySelector('.rclist'),
+    bar = box.querySelector('.rcpicked'), hint = box.querySelector('.hint'), chips = form.querySelector('.rcbikes'), fields = form.querySelector('.bikewrap');
+  let picked = null, hits = [], idx = -1;
+  const setBike = b => { fields.innerHTML = bikeFields(b || {}); wireBikeFields(form); };
+  const open = on => { list.hidden = !on; find.setAttribute('aria-expanded', String(on)); };
+  const mark = () => list.querySelectorAll('[data-i]').forEach((b, i) => { b.classList.toggle('on', i === idx); b.setAttribute('aria-selected', String(i === idx)); if(i === idx) b.scrollIntoView({block:'nearest'}); });
+  const show = () => {
+    const words = find.value.toLowerCase().split(/\s+/).filter(Boolean), num = digits(find.value).replace(/^(27|0)/, '');
+    hits = all.filter(c => { const t = [c.name, c.email, ...c.bikes.map(b => `${b.bike} ${b.reg}`)].join(' ').toLowerCase();
+      return words.every(w => t.includes(w)) || (num.length > 2 && !/[a-z]/i.test(find.value) && [c.contactPhone, c.cell2, ...c.keys].some(p => !String(p||'').includes('@') && digits(p).includes(num))); });
+    idx = words.length && hits.length ? 0 : -1;
+    list.innerHTML = hits.map((c, i) => `<button type="button" role="option" tabindex="-1" data-i="${i}"><b>${esc(c.name)}</b><span>${esc([c.contactPhone ? showContact(c.contactPhone) : c.email, c.bikes.map(b => b.bike).join(', ')].filter(Boolean).join(' · ') || 'No contact details')}</span></button>`).join('')
+      || `<div class="rcnone">${all.length ? 'No customer found. Fill in their details below.' : 'No customers yet.'}</div>`;
+    open(true); mark();
+  };
+  const pickBike = n => { chips.querySelectorAll('[data-b]').forEach(b => { b.classList.toggle('on', +b.dataset.b === n); b.setAttribute('aria-pressed', String(+b.dataset.b === n)); }); setBike(picked.bikes[n]); };
+  const pick = c => {
+    picked = c; open(false); find.hidden = true; hint.hidden = true; bar.hidden = false;
+    form.customer.value = c.name; form.email.value = c.email || ''; form.cell.value = c.contactPhone ? showContact(c.contactPhone) : ''; form.cell2.value = c.cell2 ? showContact(c.cell2) : '';
+    bar.innerHTML = `<div><b>✓ ${esc(c.name)}</b><span>${c.bikes.length ? 'Details and bike filled in below' : 'Details filled in below. No bike on record yet'}</span></div><button type="button" class="btn small" data-rc="clear">Change</button>`;
+    chips.hidden = !c.bikes.length;
+    chips.innerHTML = c.bikes.length ? `<label class="f">${c.bikes.length > 1 ? `Which bike? (${c.bikes.length} on record)` : 'Bike on record'}</label><div class="duequick">${
+      c.bikes.map((b, i) => `<button type="button" data-b="${i}">${esc(b.bike)}${b.reg ? ` · ${esc(b.reg)}` : ''}</button>`).join('')}<button type="button" data-b="-1">+ Another bike</button></div>` : '';
+    if(c.bikes.length) pickBike(0);
+  };
+  find.addEventListener('focus', show); find.addEventListener('click', () => { if(list.hidden) show(); }); find.addEventListener('input', show);
+  find.addEventListener('blur', () => setTimeout(() => { if(!box.contains(document.activeElement)) open(false); }, 200));
+  find.addEventListener('keydown', e => {
+    if(e.key === 'Enter'){ e.preventDefault(); if(!list.hidden && hits[idx]) pick(hits[idx]); }
+    else if(e.key === 'Escape' && !list.hidden){ e.preventDefault(); e.stopPropagation(); open(false); }
+    else if((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !list.hidden && hits.length){ e.preventDefault(); idx = e.key === 'ArrowDown' ? (idx + 1) % hits.length : (idx <= 0 ? hits.length : idx) - 1; mark(); }
+  });
+  list.addEventListener('mousedown', e => e.preventDefault());   // keep the search box focused while the list is clicked
+  list.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if(b) pick(hits[+b.dataset.i]); });
+  bar.addEventListener('click', e => { if(!e.target.closest('[data-rc]')) return;
+    picked = null; for(const n of ['customer','email','cell','cell2']) form[n].value = '';
+    setBike(null); chips.hidden = true; bar.hidden = true; hint.hidden = false; find.hidden = false; find.value = ''; find.focus(); });
+  chips.addEventListener('click', e => { const b = e.target.closest('[data-b]'); if(b) pickBike(+b.dataset.b); });
+  const c0 = cid && all.find(c => c.id === cid); if(c0) pick(c0);
+  return () => picked;
+}
 function openJobDialog(job, preset){
-  const isNew = !job, staff = state.staff;
+  const isNew = !job, staff = state.staff, returning = isNew && staff;
   job = job || preset || (staff ? {} : {customer:loadMe().name||'', email:loadMe().email||'', cell:loadMe().cell||'', cell2:loadMe().cell2||''});
   dlg.innerHTML = `<form method="dialog">
     <h2>${isNew?'Book a bike in':'Edit job'}</h2>
+    ${returning ? returningHtml() : ''}
     ${staff || isNew ? `
       <label class="f">${staff?'Customer name':'Your name'} *</label><input class="in" name="customer" required autocomplete="name" value="${esc(job.customer||'')}">
       ${(() => {
@@ -3660,7 +3746,8 @@ function openJobDialog(job, preset){
       })()}
       ${staff ? `<div class="hint">The email is the customer’s reference. Add a cell number to WhatsApp them.</div>` : ''}`
     : ''}
-    ${bikeFields(job)}
+    ${returning ? '<div class="rcbikes" hidden></div>' : ''}
+    <div class="bikewrap">${bikeFields(job)}</div>
     <div class="dpick"><label class="f">${staff ? 'Bike in on' : 'When will you drop the bike off?'} (optional)</label>
     <div class="duebox"><input class="in" name="checkIn" type="date" value="${esc(job.checkIn||'')}"><span class="duetxt"></span></div>
     <div class="duequick">${checkInQuick().map(([lab,iso]) => `<button type="button" data-due="${iso}">${lab}</button>`).join('')}<button type="button" data-due="">Clear</button></div></div>
@@ -3679,6 +3766,7 @@ function openJobDialog(job, preset){
   </form>`;
   const form = dlg.querySelector('form');
   wireBikeFields(form);
+  const pickedCust = returning ? wireReturning(form, preset?.cid) : () => null;
   form.onsubmit = async e => {
     if(e.submitter?.value === 'delete'){
       e.preventDefault();
@@ -3711,6 +3799,9 @@ function openJobDialog(job, preset){
             ...(staff ? {fromCustomer:false} : {fromCustomer:true, seen:false})};
         });
         const nj = {...data, status:'booked', createdAt:now, createdBy:state.user.uid, items};
+        // A customer linked by hand (Merge / Split) keeps this job too, unless the details were changed to someone else's
+        const pc = pickedCust();
+        if(pc?.pinned && (pc.keys.length ? jobKeys(nj).some(k => pc.keys.includes(k)) : nj.customer === pc.name)) nj.custId = pc.id;
         const newId = await B().addJob(nj);
         if(!staff){ rememberJob(newId); dlg.close(); toast(`Booked in!${nj.jobNo ? ` Your job number is ${JOB_PREFIX}-${nj.jobNo}.` : ''} This phone will remember your bike.`); startBoard(); return; }
         if(nj.jobNo) toast(`Job ${JOB_PREFIX}-${nj.jobNo} booked in`);
@@ -4650,7 +4741,7 @@ app.addEventListener('click', async e => {
       state.tab = js.some(j => WORK_STATUSES.includes(j.status)) || !state.staff ? 'open'
         : js.some(j => [...TO_INVOICE, 'awaiting'].includes(j.status)) ? 'toinvoice' : 'closed';
       render(); window.scrollTo(0,0); break; }
-    case 'cust-book': openJobDialog(null, {customer:b.dataset.name, email:b.dataset.email, cell:b.dataset.cell, cell2:b.dataset.cell2||''}); break;
+    case 'cust-book': openJobDialog(null, {cid:b.dataset.cid, customer:b.dataset.name, email:b.dataset.email, cell:b.dataset.cell, cell2:b.dataset.cell2||''}); break;
     case 'copy-job-link': openLinkDialog(id); break;
     case 'forget': if(await askYes('Remove this bike from this phone? The workshop keeps its record.')){ forgetJob(id); startBoard(); } break;
     case 'staff-login': state.phase = 'login'; render(); window.scrollTo(0,0); break;
