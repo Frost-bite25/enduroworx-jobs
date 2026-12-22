@@ -890,7 +890,9 @@ html.light .collreq{background:#e3f6e9;border-color:#9fd6b0;color:#11632e}
 .rclist .rcnone{padding:12px;font-size:13.5px;color:var(--muted)}
 .rcpicked{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--accent);border-radius:10px;background:color-mix(in srgb, var(--accent) 10%, transparent)}
 .rcpicked > div{flex:1;min-width:0;overflow-wrap:anywhere} .rcpicked span{display:block;font-size:12.5px;color:var(--muted)}
-.rcbikes{margin-top:14px} .rcbikes .duequick button{padding:9px 13px;font-size:14px}
+.rcbikes{margin-top:14px} .rcbikes .duequick button{padding:7px 13px 7px 8px;font-size:14px} .rcbikes .duequick button[data-b="-1"]{padding-left:13px}
+.rcyr{display:inline-block;margin-right:8px;padding:3px 9px;border-radius:999px;background:var(--text);color:var(--panel);font-size:14px} .rcyr.none{background:#f5c542;color:#2a1d00}
+.rcbikes .duequick button.on .rcyr:not(.none){background:#fff;color:#0505f0}
 [hidden].rclist,[hidden].rcpicked,[hidden].rcbikes{display:none}
 
 /* ---- Merge / Split customers ---- */
@@ -939,7 +941,7 @@ const SHOP_NAME = "Enduroworx Plettenberg Bay";
 const APP_NAME = "Paddock";
 
 // Bump on every release so you can see which version a phone or the TV is running
-const APP_VERSION = "2.30.0";
+const APP_VERSION = "2.30.1";
 const APP_BUILD   = "2026-12-22";
 const CURRENCY  = "R";
 // Job numbers: every new job gets the next number, e.g. EW-1001
@@ -1021,6 +1023,7 @@ function toggleTheme(){
 const WA_ICON = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
 // What changed recently: shown when hovering (or tapping) the version number
 const CHANGELOG = [
+  ["2.30.1","22 Dec","Returning customers: each bike shows its model year first, newest year at the top, so two of the same bike (e.g. 2024 and 2025) are easy to tell apart; bikes with no year saved say so"],
   ["2.30.0","22 Dec","Booking a bike in: pick a returning customer from a searchable list and their contact details and bike fill in; if they have more than one bike, tap the right one. Fix: editing a bike whose make was typed under Other no longer loses the make"],
   ["2.29.3","3 Dec","iPhone: the QuickBooks parts and labour lists now scroll with your finger without picking an item (only a tap picks), and they stay attached under the box when the keyboard is open."],
   ["2.29.2","3 Dec","QuickBooks set up for Erik’s books: parts and services picked from his list are invoiced as those exact items; labour = “labour”, storage = “Bike storage Monthly” (R800); Products page filters by his categories"],
@@ -3679,6 +3682,10 @@ function bikesOfC(c){
   }
   return [...out.values()];
 }
+// Model year apart from the rest of the name, so a 2024 and a 2025 of the same bike are easy to tell apart
+const bikeYear = b => String(b.year || splitBike(b.bike).year || '');
+const bikeNoYear = b => { const y = bikeYear(b); return (y ? b.bike.replace(new RegExp(`\\b${y}\\b`), '') : b.bike).replace(/\s+/g,' ').trim() || 'Bike'; };
+const byYear = bikes => bikes.map((b, i) => ({b, i})).sort((x, y) => (+bikeYear(y.b) || 0) - (+bikeYear(x.b) || 0));   // newest year first, no year last; i = place in the original list
 const returningHtml = () => `<div class="rcbox">
     <label class="f" for="rcFind">Returning customer</label>
     <input class="in" id="rcFind" type="search" role="combobox" aria-expanded="false" aria-controls="rcList" autocomplete="off" placeholder="Search name, cell or bike">
@@ -3699,7 +3706,7 @@ function wireReturning(form, cid){
     hits = all.filter(c => { const t = [c.name, c.email, ...c.bikes.map(b => `${b.bike} ${b.reg}`)].join(' ').toLowerCase();
       return words.every(w => t.includes(w)) || (num.length > 2 && !/[a-z]/i.test(find.value) && [c.contactPhone, c.cell2, ...c.keys].some(p => !String(p||'').includes('@') && digits(p).includes(num))); });
     idx = words.length && hits.length ? 0 : -1;
-    list.innerHTML = hits.map((c, i) => `<button type="button" role="option" tabindex="-1" data-i="${i}"><b>${esc(c.name)}</b><span>${esc([c.contactPhone ? showContact(c.contactPhone) : c.email, c.bikes.map(b => b.bike).join(', ')].filter(Boolean).join(' · ') || 'No contact details')}</span></button>`).join('')
+    list.innerHTML = hits.map((c, i) => `<button type="button" role="option" tabindex="-1" data-i="${i}"><b>${esc(c.name)}</b><span>${esc([c.contactPhone ? showContact(c.contactPhone) : c.email, byYear(c.bikes).map(({b}) => `${bikeYear(b)} ${bikeNoYear(b)}`.trim()).join(', ')].filter(Boolean).join(' · ') || 'No contact details')}</span></button>`).join('')
       || `<div class="rcnone">${all.length ? 'No customer found. Fill in their details below.' : 'No customers yet.'}</div>`;
     open(true); mark();
   };
@@ -3709,8 +3716,8 @@ function wireReturning(form, cid){
     form.customer.value = c.name; form.email.value = c.email || ''; form.cell.value = c.contactPhone ? showContact(c.contactPhone) : ''; form.cell2.value = c.cell2 ? showContact(c.cell2) : '';
     bar.innerHTML = `<div><b>✓ ${esc(c.name)}</b><span>${c.bikes.length ? 'Details and bike filled in below' : 'Details filled in below. No bike on record yet'}</span></div><button type="button" class="btn small" data-rc="clear">Change</button>`;
     chips.hidden = !c.bikes.length;
-    chips.innerHTML = c.bikes.length ? `<label class="f">${c.bikes.length > 1 ? `Which bike? (${c.bikes.length} on record)` : 'Bike on record'}</label><div class="duequick">${
-      c.bikes.map((b, i) => `<button type="button" data-b="${i}">${esc(b.bike)}${b.reg ? ` · ${esc(b.reg)}` : ''}</button>`).join('')}<button type="button" data-b="-1">+ Another bike</button></div>` : '';
+    chips.innerHTML = c.bikes.length ? `<label class="f">${c.bikes.length > 1 ? `Which bike? Check the year (${c.bikes.length} on record)` : 'Bike on record'}</label><div class="duequick">${
+      byYear(c.bikes).map(({b, i}) => `<button type="button" data-b="${i}"><b class="rcyr${bikeYear(b) ? '' : ' none'}">${esc(bikeYear(b) || 'No year')}</b>${esc(bikeNoYear(b))}${b.reg ? ` · ${esc(b.reg)}` : ''}</button>`).join('')}<button type="button" data-b="-1">+ Another bike</button></div>` : '';
     if(c.bikes.length) pickBike(0);
   };
   find.addEventListener('focus', show); find.addEventListener('click', () => { if(list.hidden) show(); }); find.addEventListener('input', show);
